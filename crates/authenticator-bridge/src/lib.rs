@@ -275,6 +275,37 @@ mod tests {
             generate_totp_code(secret, 59, parameters(TotpAlgorithm::Sha1, 7)),
             Ok("4287082".to_owned())
         );
+    }
+
+    #[test]
+    fn verifies_60_second_totp_rollover() {
+        // Test seed: ASCII bytes '12345678901234567890' (Base32-encoded for the API)
+        let secret = base32(b"12345678901234567890");
+        let params = TotpParameters {
+            digits: 8,
+            period_seconds: 60,
+            algorithm: TotpAlgorithm::Sha1,
+        };
+
+        // At 30 seconds (within first period), should return '84755224'
+        assert_eq!(
+            generate_totp_code(secret.clone(), 30, params),
+            Ok("84755224".to_owned())
+        );
+
+        // At 59 seconds (still within first period), should return '84755224'
+        assert_eq!(
+            generate_totp_code(secret.clone(), 59, params),
+            Ok("84755224".to_owned())
+        );
+
+        // At 60 seconds (start of next period), should return '94287082'
+        assert_eq!(
+            generate_totp_code(secret, 60, params),
+            Ok("94287082".to_owned())
+        );
+    }2".to_owned())
+        );
         assert_eq!(
             generate_totp_code(
                 base32(b"12345678901234567890"),
