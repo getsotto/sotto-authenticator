@@ -75,4 +75,16 @@ class VerifiedDocumentSaveTest {
             writeAndVerifyDocument(bytes, { ByteArrayOutputStream() }) { input }
         }
     }
+
+    @Test
+    fun verifiesEmptyDocument() {
+        writeAndVerifyDocument(ByteArray(0), { ByteArrayOutputStream() }) { ByteArrayInputStream(ByteArray(0)) }
+    }
+
+    @Test
+    fun rejectsNonEmptyDocumentWhenEmptyExpected() {
+        assertThrows(IOException::class.java) {
+            writeAndVerifyDocument(ByteArray(0), { ByteArrayOutputStream() }) { ByteArrayInputStream(ByteArray(1) { 0 }) }
+        }
+    }
 }
