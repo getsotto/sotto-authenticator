@@ -93,3 +93,11 @@ jobs:
           ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.1.12297006" ./scripts/build-rust-android.sh
       - name: Check release symbols and dependencies
         run: ./scripts/check-portable-vault-release.sh
+      - name: Regenerate Xcode project
+        run: |
+          xcodegen generate --spec apps/ios/project.yml
+          git diff --exit-code apps/ios/AuthenticatorSpike.xcodeproj/project.pbxproj || (
+            echo "Error: The Xcode project is out of date with the source files."
+            echo "Please run 'xcodegen generate --spec apps/ios/project.yml' and commit the updated project."
+            exit 1
+          )
