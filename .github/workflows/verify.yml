@@ -89,6 +89,8 @@ jobs:
         run: |
           ./scripts/generate-bindings.sh
           git diff --exit-code
+      - name: Check Android device readiness
+        run: ./scripts/check-android-device.sh
       - name: Build iOS and Android Rust libraries
         run: |
           ./scripts/build-rust-ios.sh
