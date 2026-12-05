@@ -54,8 +54,12 @@ class MainActivity : FragmentActivity() {
                 parameters = parameters,
             )
             "Invalid synthetic input was unexpectedly accepted."
-        } catch (_: TotpException) {
-            "Invalid synthetic input was safely rejected."
+        } catch (e: TotpException) {
+            if (e is TotpException.InvalidSecretEncoding) {
+                "Invalid synthetic input was safely rejected."
+            } else {
+                "Invalid synthetic input caused an unexpected error."
+            }
         }
         setContent {
             MaterialTheme {
