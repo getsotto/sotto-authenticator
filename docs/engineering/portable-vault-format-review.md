@@ -1294,9 +1294,11 @@ The encoder also refuses a checkpoint whose sequence differs from the
 one the source signed for.
 
 Skipping the source proof check changed the error for the header bytes
-and failed the test. Skipping the checkpoint signature check accepted
-the changed sender values and failed the test. Removing the encoder
-sequence comparison failed the encoder assertion.
+and failed the test. Skipping only the checkpoint signature check
+turned the changed sender values into a checkpoint mismatch and
+accepted the changed checkpoint signature bytes, which failed the
+test. Removing the encoder sequence comparison failed the encoder
+assertion.
 [Rust handoff test](../../crates/authenticator-bridge/tests/recovery_hpke/checkpoint_handoff.rs)
 
 ### Checkpoint sequences above the signed integer limit
