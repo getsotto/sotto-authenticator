@@ -39,7 +39,19 @@ iOS or Android targets; the native build scripts add those when you need them.
 cargo test --locked -p authenticator-bridge
 ```
 
-Host prerequisites for this command: rustup and a working C/C++ toolchain for
+From the same repository root, reproduce CI's formatting and lint checks:
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+```
+
+The first command reports formatting differences without changing files. The
+second checks every workspace target and treats warnings as errors. The pinned
+toolchain already includes `rustfmt` and `clippy`; these checks use the same
+host prerequisites as the tests. See the [Verify workflow](.github/workflows/verify.yml).
+
+Host prerequisites for these commands: rustup and a working C/C++ toolchain for
 native crates (for example MSVC Build Tools on Windows, or a system linker on
 Unix). Xcode, Android SDK/NDK, Java, Gradle, and the mobile build scripts are
 not required for host tests.
