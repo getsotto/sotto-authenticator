@@ -103,18 +103,19 @@ jobs:
           cargo install cargo-ndk --version 4.1.2 --locked
       - name: Check required binding files exist
         run: |
-          if [ ! -f "apps/ios/Authenticator/Generated/authenticator_bridge.swift" ] || \
-             [ ! -f "apps/ios/Authenticator/Generated/authenticator_bridgeFFI.h" ] || \
-             [ ! -f "apps/ios/Authenticator/Generated/authenticator_bridgeFFI.modulemap" ] || \
-             [ ! -f "apps/android/app/src/main/java/dev/getsotto/authenticator/authenticator_bridge.kt" ]; then
-            echo "Error: Required binding files are missing from this PR"
-            echo "The following files must be present:"
-            echo "  - apps/ios/Authenticator/Generated/authenticator_bridge.swift"
-            echo "  - apps/ios/Authenticator/Generated/authenticator_bridgeFFI.h"
-            echo "  - apps/ios/Authenticator/Generated/authenticator_bridgeFFI.modulemap"
-            echo "  - apps/android/app/src/main/java/dev/getsotto/authenticator/authenticator_bridge.kt"
-            exit 1
-          fi
+          missing=0
+          for binding in \
+            apps/ios/Authenticator/Generated/authenticator_bridge.swift \
+            apps/ios/Authenticator/Generated/authenticator_bridgeFFI.h \
+            apps/ios/Authenticator/Generated/authenticator_bridgeFFI.modulemap \
+            apps/android/app/src/main/java/dev/getsotto/authenticator/authenticator_bridge.kt
+          do
+            if [ ! -f "$binding" ]; then
+              echo "Error: Missing required binding: $binding" >&2
+              missing=1
+            fi
+          done
+          exit "$missing"
       - name: Regenerate and compare bindings
         run: |
           ./scripts/generate-bindings.sh
