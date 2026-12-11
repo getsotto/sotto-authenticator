@@ -64,7 +64,7 @@ CI runs the same scripts in the [Verify workflow](.github/workflows/verify.yml).
 
 The build scripts below require macOS with Xcode 26.6 command line tools, Rust
 1.99.0, Android SDK platform 37, Android NDK 27.1, `cargo-ndk` 4.1.2, XcodeGen
-2.46.0, Java 17 or later, and the Gradle wrapper included here.
+2.46.0, Java 17–25 (CI uses JDK 25; see [Gradle 9.3.1 Java compatibility](https://docs.gradle.org/9.3.1/userguide/compatibility.html#java)), and the Gradle wrapper included here. If you have multiple JDKs installed, run `./apps/android/gradlew --version` from the repository root to confirm both the launcher JVM and the daemon JVM that Gradle selected.
 
 ```sh
 ./scripts/generate-bindings.sh
