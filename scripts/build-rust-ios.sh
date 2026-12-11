@@ -13,8 +13,8 @@ cargo build -p authenticator-bridge --release --target "$ios_simulator"
 output="$repo_root/build/ios/AuthenticatorCore.xcframework"
 rm -rf "$output"
 
-# Use CARGO_TARGET_DIR if set, otherwise default to target/
-target_dir="${CARGO_TARGET_DIR:-target}"
+target_dir="$(cargo metadata --format-version=1 --no-deps |
+  python3 -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])')"
 
 xcodebuild -create-xcframework \
   -library "$target_dir/$ios_device/release/libauthenticator_bridge.a" \
