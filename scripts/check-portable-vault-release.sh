@@ -8,6 +8,9 @@ export LC_ALL=C
 expected_entry_points='func_generate_totp_code
 func_platform_message'
 
+target_dir="$(cargo metadata --format-version=1 --no-deps |
+  python3 -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])')"
+
 check_entry_points() {
   local label="$1" actual
   actual="$(sed -nE 's/(^_?|.*[^[:alnum:]_])uniffi_authenticator_bridge_fn_([[:alnum:]_]+).*/\2/p' | sort -u)"
@@ -19,7 +22,7 @@ check_entry_points() {
 
 check_target() {
   local target="$1" library="$2"
-  local build_inputs="target/$target/release/libauthenticator_bridge.d"
+  local build_inputs="$target_dir/$target/release/libauthenticator_bridge.d"
   local dependencies digest
   dependencies="$(cargo tree --locked -p authenticator-bridge --target "$target" \
     --edges normal --prefix depth --format ' {p} [{f}]')"
