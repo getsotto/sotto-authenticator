@@ -4,6 +4,19 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
 
-rustup target add aarch64-linux-android x86_64-linux-android
+toolchain="$(sed -n -E "s/^[[:space:]]*channel[[:space:]]*=[[:space:]]*[\"']([^\"']+)[\"'].*/\1/p" rust-toolchain.toml)"
+[ -n "$toolchain" ] || {
+  echo "could not read the toolchain channel from rust-toolchain.toml" >&2
+  exit 1
+}
+
+rustup target add --toolchain "$toolchain" aarch64-linux-android x86_64-linux-android
+
+# Run cargo ndk with the repository toolchain's cargo, not whichever cargo
+# comes first on PATH (for example a standalone Homebrew install).
+toolchain_cargo="$(rustup which --toolchain "$toolchain" cargo)"
+export PATH="$(dirname "$toolchain_cargo"):$PATH"
+export RUSTUP_TOOLCHAIN="$toolchain"
+
 cargo ndk -t arm64-v8a -t x86_64 -o apps/android/app/src/main/jniLibs \
   build -p authenticator-bridge --release
