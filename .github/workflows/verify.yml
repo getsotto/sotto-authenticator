@@ -110,10 +110,8 @@ jobs:
             fi
           done
           exit "$missing"
-      - name: Regenerate and compare bindings
-        run: |
-          ./scripts/generate-bindings.sh
-          git diff --exit-code
+      - name: Check generated bindings and run the Swift bridge smoke test
+        run: ./scripts/check-bindings-custom-target.sh
       - name: Build iOS and Android Rust libraries with a custom Cargo target directory
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/sotto mobile cargo target
