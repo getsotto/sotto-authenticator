@@ -143,8 +143,11 @@ Generated bindings are committed for review and reproducible native builds. Rege
 
 The Verify workflow runs the Rust suite, formatting and lint checks, and the
 public Node.js vectors on pull requests and pushes to `main`. Its macOS job
-also checks that bindings regenerate without a diff and inspects both iOS
-slices and both Android ABIs for fixture code and unexpected bridge symbols.
+runs the Swift bridge smoke test from a temporary Cargo target directory with
+spaces and checks that regenerating bindings leaves tracked files unchanged.
+It also builds both iOS slices and both Android ABIs with the committed Cargo
+lockfile, inspects them for fixture code and unexpected bridge symbols, and
+checks that `Cargo.lock` remains unchanged.
 
 The Android job also runs `./scripts/check-android-maven-mirror.sh`, which reads
 the resolved repository URLs and fails if an empty or blank
