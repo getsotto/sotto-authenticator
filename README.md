@@ -149,6 +149,15 @@ It also builds both iOS slices and both Android ABIs with the committed Cargo
 lockfile, inspects them for fixture code and unexpected bridge symbols, and
 checks that all tracked files, including `Cargo.lock`, remain unchanged.
 
+To reproduce the public vector checks locally, use Node.js 24 to match CI.
+Include the Node.js and OpenSSL versions when reporting a failure, since
+OpenSSL versions can report the same rejected payload differently.
+
+```sh
+node -p '"Node.js " + process.version + " / OpenSSL " + process.versions.openssl'
+node --test "scripts/check-*.mjs"
+```
+
 The Android job also runs `./scripts/check-android-maven-mirror.sh`, which reads
 the resolved repository URLs and fails if an empty or blank
 `SOTTO_MAVEN_CENTRAL_MIRROR` does not fall back to Maven Central.
