@@ -124,7 +124,7 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/sotto mobile cargo target
         run: ./scripts/check-portable-vault-release.sh
-      - name: Check that mobile release verification preserves Cargo.lock
-        run: git diff --exit-code HEAD -- Cargo.lock
       - name: Swift Recovery Check
         run: swift -swift-version 6 scripts/check-recovery-recipient.swift
+      - name: Check that mobile release verification preserves Cargo.lock
+        run: git diff --exit-code HEAD -- Cargo.lock
