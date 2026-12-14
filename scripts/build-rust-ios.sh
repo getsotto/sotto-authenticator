@@ -7,8 +7,8 @@ cd "$repo_root"
 ios_device="aarch64-apple-ios"
 ios_simulator="aarch64-apple-ios-sim"
 rustup target add "$ios_device" "$ios_simulator"
-cargo build -p authenticator-bridge --release --target "$ios_device"
-cargo build -p authenticator-bridge --release --target "$ios_simulator"
+cargo build --locked -p authenticator-bridge --release --target "$ios_device"
+cargo build --locked -p authenticator-bridge --release --target "$ios_simulator"
 
 output="$repo_root/build/ios/AuthenticatorCore.xcframework"
 

@@ -4,8 +4,9 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
 
-target_dir="$(mktemp -d)"
-trap 'rm -rf "$target_dir"' EXIT
+scratch_dir="$(mktemp -d)"
+trap 'rm -rf "$scratch_dir"' EXIT
+target_dir="$scratch_dir/cargo target"
 
 CARGO_TARGET_DIR="$target_dir" ./scripts/smoke-swift-bridge.sh
 test -x "$target_dir/swift-bridge-smoke"

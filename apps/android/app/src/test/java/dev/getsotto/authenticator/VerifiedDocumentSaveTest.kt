@@ -60,6 +60,23 @@ class VerifiedDocumentSaveTest {
     }
 
     @Test
+    fun propagatesFinalReadErrorsAfterMatchingContents() {
+        var closed = false
+        val input = object : ByteArrayInputStream(bytes) {
+            override fun read(): Int = throw IOException("Read failed after the document")
+            override fun close() {
+                closed = true
+                super.close()
+            }
+        }
+        val error = assertThrows(IOException::class.java) {
+            writeAndVerifyDocument(bytes, { ByteArrayOutputStream() }) { input }
+        }
+        assertEquals("Read failed after the document", error.message)
+        assertTrue(closed)
+    }
+
+    @Test
     fun propagatesProviderErrorsEvenAtClose() {
         val output = object : ByteArrayOutputStream() {
             override fun close(): Unit = throw IOException("Write failed at close")
