@@ -6,6 +6,12 @@ cd "$repo_root"
 
 ios_device="aarch64-apple-ios"
 ios_simulator="aarch64-apple-ios-sim"
+
+# Use the checkout's rustup-selected toolchain for cargo and rustc, even when
+# a standalone cargo comes first on PATH.
+toolchain_bin="$(dirname "$(rustup which cargo)")"
+export PATH="$toolchain_bin:$PATH"
+
 rustup target add "$ios_device" "$ios_simulator"
 cargo build --locked -p authenticator-bridge --release --target "$ios_device"
 cargo build --locked -p authenticator-bridge --release --target "$ios_simulator"
