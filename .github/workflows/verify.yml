@@ -87,6 +87,7 @@ jobs:
     timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      MOBILE_NDK_VERSION: "27.1.12297006"
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -99,7 +100,7 @@ jobs:
           cargo --version
       - name: Install Android build tools
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.1.12297006"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$MOBILE_NDK_VERSION"
           cargo install cargo-ndk --version 4.1.2 --locked
       - name: Check required binding files exist
         run: |
@@ -125,7 +126,7 @@ jobs:
           CARGO_TARGET_DIR: ${{ runner.temp }}/sotto mobile cargo target
         run: |
           ./scripts/build-rust-ios.sh
-          ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.1.12297006" ./scripts/build-rust-android.sh
+          ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$MOBILE_NDK_VERSION" ./scripts/build-rust-android.sh
       - name: Check release symbols and dependencies
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/sotto mobile cargo target
