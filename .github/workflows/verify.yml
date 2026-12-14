@@ -53,6 +53,8 @@ jobs:
         run: bash scripts/test-check-recovery-android.sh
       - name: Check Android build toolchain selection
         run: ./scripts/check-build-rust-android-toolchain.sh
+      - name: Run the iOS build toolchain regression test
+        run: bash scripts/check-ios-build-toolchain.sh
 
   android-unit-tests:
     name: Android JVM unit tests
