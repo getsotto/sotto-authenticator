@@ -111,7 +111,9 @@ jobs:
           done
           exit "$missing"
       - name: Check generated bindings and run the Swift bridge smoke test
-        run: ./scripts/check-bindings-custom-target.sh
+        run: |
+          ./scripts/check-bindings-custom-target.sh
+          git diff --exit-code
       - name: Build iOS and Android Rust libraries with a custom Cargo target directory
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/sotto mobile cargo target
