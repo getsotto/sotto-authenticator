@@ -147,7 +147,7 @@ runs the Swift bridge smoke test from a temporary Cargo target directory with
 spaces and checks that regenerating bindings leaves tracked files unchanged.
 It also builds both iOS slices and both Android ABIs with the committed Cargo
 lockfile, inspects them for fixture code and unexpected bridge symbols, and
-checks that `Cargo.lock` remains unchanged.
+checks that all tracked files, including `Cargo.lock`, remain unchanged.
 
 The Android job also runs `./scripts/check-android-maven-mirror.sh`, which reads
 the resolved repository URLs and fails if an empty or blank
