@@ -32,7 +32,9 @@ jobs:
       - name: Run the Rust suite
         run: cargo test --workspace --locked
       - name: Run the public Node.js vector checks
-        run: node --test "scripts/check-*.mjs"
+        run: |
+          node -p '"Node.js " + process.version + " / OpenSSL " + process.versions.openssl'
+          node --test "scripts/check-*.mjs"
 
   android-unit-tests:
     name: Android JVM unit tests
