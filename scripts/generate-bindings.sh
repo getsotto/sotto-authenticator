@@ -4,7 +4,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
 
-library="$(cargo build -p authenticator-bridge --lib --message-format=json-render-diagnostics |
+library="$(cargo build --locked -p authenticator-bridge --lib --message-format=json-render-diagnostics |
   python3 -c '
 import json
 import sys
@@ -25,14 +25,14 @@ if [[ ! -f "$library" ]]; then
   exit 1
 fi
 
-cargo run -p authenticator-bindgen -- \
+cargo run --locked -p authenticator-bindgen -- \
   generate --library "$library" --language swift --out-dir \
   apps/ios/Authenticator/Generated --no-format
-cargo run -p authenticator-bindgen -- \
+cargo run --locked -p authenticator-bindgen -- \
   generate --library "$library" --language kotlin --out-dir \
   apps/android/app/src/main/java --no-format
 
-# UniFFI's no-format output has trailing spaces; normalize it so generated diffs
+# UniFFI's no-format output has trailing spaces; normalise it so generated diffs
 # stay clean without requiring a formatter installation on developer machines.
 python3 - <<'PY'
 from pathlib import Path
