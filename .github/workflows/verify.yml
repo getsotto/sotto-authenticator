@@ -123,13 +123,13 @@ jobs:
           git diff --exit-code
       - name: Build iOS and Android Rust libraries with a custom Cargo target directory
         env:
-          CARGO_TARGET_DIR: ${{ runner.temp }}/sotto mobile cargo target
+          CARGO_TARGET_DIR: &mobile_target ${{ runner.temp }}/sotto mobile cargo target
         run: |
           ./scripts/build-rust-ios.sh
           ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$MOBILE_NDK_VERSION" ./scripts/build-rust-android.sh
       - name: Check release symbols and dependencies
         env:
-          CARGO_TARGET_DIR: ${{ runner.temp }}/sotto mobile cargo target
+          CARGO_TARGET_DIR: *mobile_target
         run: ./scripts/check-portable-vault-release.sh
       - name: Swift Recovery Check
         run: swift -swift-version 6 scripts/check-recovery-recipient.swift
