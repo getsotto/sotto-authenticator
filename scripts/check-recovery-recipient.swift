@@ -238,6 +238,16 @@ private struct AndroidKeystoreSignatureVector: Decodable {
 
 private let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("fixtures")
 
+private func loadFixture<T: Decodable>(_ type: T.Type, from filename: String) -> T {
+    do {
+        let data = try Data(contentsOf: fixtures.appendingPathComponent(filename))
+        return try JSONDecoder().decode(type, from: data)
+    } catch {
+        FileHandle.standardError.write(Data("\(filename): \(error)\n".utf8))
+        exit(EXIT_FAILURE)
+    }
+}
+
 private func recoveryAuthority(from entropy: Data) throws -> Curve25519.Signing.PublicKey {
     // Use the same authority derivation as the Rust recovery-word probe.
     let seed = HKDF<SHA256>.deriveKey(
@@ -262,8 +272,7 @@ private func authorisedP256Sender(
 }
 
 private func checkAndroidKeystoreSignature() throws {
-    let url = fixtures.appendingPathComponent("android-keystore-p256-sender-signature.json")
-    let vector = try JSONDecoder().decode(AndroidKeystoreSignatureVector.self, from: Data(contentsOf: url))
+    let vector = loadFixture(AndroidKeystoreSignatureVector.self, from: "android-keystore-p256-sender-signature.json")
     // These are the decoded entropy bytes of the two public BIP-39 fixtures.
     let authority = try recoveryAuthority(from: Data(repeating: 0, count: 32))
     let otherAuthority = try recoveryAuthority(from: Data(repeating: 0xff, count: 32))
@@ -316,8 +325,7 @@ private struct RevocationCheckpointVector: Decodable {
 }
 
 private func checkRevocationCheckpoint() throws {
-    let url = fixtures.appendingPathComponent("recovery-revocation-checkpoint.json")
-    let vector = try JSONDecoder().decode(RevocationCheckpointVector.self, from: Data(contentsOf: url))
+    let vector = loadFixture(RevocationCheckpointVector.self, from: "recovery-revocation-checkpoint.json")
     guard let sequence = UInt64(vector.sequence), sequence > 0 else {
         preconditionFailure("Expected a positive checkpoint sequence in the fixture.")
     }
@@ -356,8 +364,7 @@ private struct SourceReplacementAuthorisationVector: Decodable {
 }
 
 private func checkSourceReplacementAuthorisation() throws {
-    let url = fixtures.appendingPathComponent("recovery-source-replacement-authorisation.json")
-    let vector = try JSONDecoder().decode(SourceReplacementAuthorisationVector.self, from: Data(contentsOf: url))
+    let vector = loadFixture(SourceReplacementAuthorisationVector.self, from: "recovery-source-replacement-authorisation.json")
     guard let generation = Int64(vector.previousGeneration), generation > 0 else {
         preconditionFailure("Expected a positive source pin generation in the fixture.")
     }
@@ -419,10 +426,8 @@ private func checkSourceReplacementAuthorisation() throws {
 
 private func checkPublishedVectors() throws {
     // Public RFC 9180 Appendix A.2 vectors, using the first message of each mode.
-    let fixtureURL = fixtures.appendingPathComponent("hpke-x25519-chacha20.json")
-    let vectors = try JSONDecoder().decode(PublishedVectors.self, from: Data(contentsOf: fixtureURL))
-    let signatureURL = fixtures.appendingPathComponent("hpke-base-sender-signature.json")
-    let baseSignature = try JSONDecoder().decode(SenderSignatureVector.self, from: Data(contentsOf: signatureURL))
+    let vectors = loadFixture(PublishedVectors.self, from: "hpke-x25519-chacha20.json")
+    let baseSignature = loadFixture(SenderSignatureVector.self, from: "hpke-base-sender-signature.json")
     let info = hexBytes(vectors.info)
     let framing = hexBytes(vectors.aad)
     let expected = hexBytes(vectors.pt)
