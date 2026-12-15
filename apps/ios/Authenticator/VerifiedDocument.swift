@@ -1,6 +1,36 @@
 import CryptoKit
 import Foundation
 
+enum SyntheticDocumentSample: String, CaseIterable, Identifiable {
+    case short
+    case large
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .short: "Short (43 bytes)"
+        case .large: "Large (16,385 bytes)"
+        }
+    }
+
+    var filename: String {
+        switch self {
+        case .short: "sotto-test-document.bin"
+        case .large: "sotto-test-document-large.bin"
+        }
+    }
+
+    var data: Data {
+        switch self {
+        case .short:
+            Data("Sotto Authenticator synthetic save fixture\n".utf8)
+        case .large:
+            Data((0..<16_385).map { UInt8(truncatingIfNeeded: $0) })
+        }
+    }
+}
+
 enum VerifiedDocument {
     static func check(
         at destination: URL,

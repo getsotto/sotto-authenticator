@@ -2,29 +2,39 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct DocumentSaveExperiment: View {
-    nonisolated private static let fixture = Data("Sotto Authenticator synthetic save fixture\n".utf8)
+    @State private var selectedSample = SyntheticDocumentSample.short
     @State private var showingPicker = false
     @State private var verifying = false
     @State private var status = ""
 
     var body: some View {
+        Picker("Synthetic test document sample", selection: $selectedSample) {
+            ForEach(SyntheticDocumentSample.allCases) { sample in
+                Text(sample.label).tag(sample)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .disabled(showingPicker || verifying)
+
         Button("Save synthetic test document") {
             status = ""
             showingPicker = true
         }
         .disabled(showingPicker || verifying)
-        .fileExporter(isPresented: $showingPicker, item: Self.fixture, contentTypes: [.data],
-                      defaultFilename: "sotto-test-document.bin") { result in
+        .fileExporter(isPresented: $showingPicker, item: selectedSample.data, contentTypes: [.data],
+                      defaultFilename: selectedSample.filename) { result in
             guard case let .success(destination) = result else {
                 status = "Save failed."
                 return
             }
+            let expected = selectedSample.data
             verifying = true
             status = "Checking the saved document…"
             Task {
                 do {
                     try await Task.detached {
-                        try VerifiedDocument.check(at: destination, against: Self.fixture)
+                        try VerifiedDocument.check(at: destination, against: expected)
                     }.value
                     status = "Synthetic document saved and verified."
                 } catch {
