@@ -7,3 +7,5 @@ apps/android/app/src/main/jniLibs/
 **/.swiftpm/
 *.xcuserstate
 xcuserdata/
+# Machine-specific Android SDK location (sdk.dir); shared Gradle settings stay versioned.
+apps/android/local.properties
