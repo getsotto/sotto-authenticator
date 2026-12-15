@@ -41,6 +41,8 @@ jobs:
           node --test "scripts/check-*.mjs"
       - name: Test the Swift bridge smoke binary diagnostics
         run: ./scripts/test-check-bindings-custom-target.sh
+      - name: Test the iOS relaunch check diagnostics
+        run: python3 scripts/test-check-ios-revocation-relaunch.py
 
   android-unit-tests:
     name: Android JVM unit tests
