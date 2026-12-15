@@ -33,7 +33,9 @@ cat > "$rustup_bin/rustup" <<'EOF'
 #!/usr/bin/env bash
 case "$*" in
   "target add "*) echo "rustup $*" >> "$LOG" ;;
-  "which cargo") echo "$FAKE_TOOLCHAIN_CARGO" ;;
+  "which cargo")
+    if [ -n "${FAKE_RUSTUP_WHICH_FAIL:-}" ]; then exit 1; fi
+    echo "$FAKE_TOOLCHAIN_CARGO" ;;
   *) echo "fake rustup: unsupported: $*" >&2; exit 1 ;;
 esac
 EOF
@@ -78,4 +80,15 @@ for target in aarch64-apple-ios aarch64-apple-ios-sim; do
 done
 
 grep -q "^xcodebuild -create-xcframework" "$LOG" || fail "xcodebuild was not run"
+# A failed rustup lookup must stop the build before PATH is changed or any
+# target, cargo or xcodebuild step runs.
+: > "$LOG"
+set +e
+output="$(env PATH="$standalone_bin:$rustup_bin:$PATH" FAKE_RUSTUP_WHICH_FAIL=1 bash "$repo/scripts/build-rust-ios.sh" 2>&1)"
+status=$?
+set -e
+[ "$status" -ne 0 ] || fail "build-rust-ios.sh continued after failed rustup lookup"
+[ ! -s "$LOG" ] || fail "build ran commands after failed rustup lookup"
+grep -q "could not locate cargo" <<<"$output" || fail "failed lookup did not report a clear error"
+
 echo "PASS: iOS build uses the rustup toolchain cargo with standalone cargo first on PATH"
