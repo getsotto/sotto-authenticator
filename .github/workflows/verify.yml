@@ -25,6 +25,10 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Report host Rust toolchain
+        run: |
+          rustc --version
+          cargo --version
       - name: Check Rust formatting and lints
         run: |
           cargo fmt --all -- --check
