@@ -57,12 +57,17 @@ def main():
         "--restart-simulator", action="store_true",
         help="shut down the simulator and wait for it to boot before reading Keychain",
     )
+    parser.add_argument(
+        "--device-type", default="iPhone 17",
+        help="simulator model to create, from supportedDeviceTypes in xcrun simctl list runtimes -j"
+             " (default: %(default)s)",
+    )
     args = parser.parse_args()
     if not (REPO / "build/ios/AuthenticatorCore.xcframework").is_dir():
         parser.error("Build AuthenticatorCore first with scripts/build-rust-ios.sh.")
 
     device = subprocess.check_output(
-        ["xcrun", "simctl", "create", "Sotto Revocation Relaunch Test", "iPhone 17", args.runtime],
+        ["xcrun", "simctl", "create", "Sotto Revocation Relaunch Test", args.device_type, args.runtime],
         text=True,
     ).strip()
     destination = f"platform=iOS Simulator,id={device}"
