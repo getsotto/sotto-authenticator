@@ -102,6 +102,30 @@ xcodebuild -project apps/ios/AuthenticatorSpike.xcodeproj \
 ./apps/android/gradlew -p apps/android assembleDebug
 ```
 
+Before installing, check that the emulator or device can run the app. The app
+needs Android 8.0 (API level 26) or later to run; that is `minSdk` in
+[`apps/android/app/build.gradle.kts`](apps/android/app/build.gradle.kts), which
+is separate from the SDK platform it is built against (`compileSdk`). It packages
+native libraries for `arm64-v8a` and `x86_64` only. With one emulator or device
+connected:
+
+```sh
+adb shell getprop ro.build.version.sdk
+adb shell getprop ro.product.cpu.abilist
+```
+
+The first number must be 26 or higher, and the comma-separated list must include
+`arm64-v8a` or `x86_64`. For example, an API 35 x86_64 emulator might print
+(illustrative output):
+
+```text
+35
+x86_64,x86
+```
+
+That emulator can run the app. An `x86`-only or `armeabi-v7a`-only image cannot,
+whatever its API level.
+
 From the repository root, with a connected emulator or device (`adb devices` shows it as
 `device`), install and launch the debug APK that `assembleDebug` writes under
 `apps/android/`:
