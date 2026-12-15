@@ -102,6 +102,53 @@ xcodebuild -project apps/ios/AuthenticatorSpike.xcodeproj \
 ./apps/android/gradlew -p apps/android assembleDebug
 ```
 
+To run the iOS file-handling tests, first build the framework with
+`./scripts/build-rust-ios.sh` as above. Then pick an available simulator and
+copy its UDID from the parentheses after the device name:
+
+```sh
+xcrun simctl list devices available
+```
+
+From the repository root, run the focused test target with that UDID in place of
+`SIMULATOR_UDID`:
+
+```sh
+xcodebuild test -project apps/ios/AuthenticatorSpike.xcodeproj \
+  -scheme AuthenticatorSpike \
+  -destination 'platform=iOS Simulator,id=SIMULATOR_UDID' \
+  -only-testing:VerifiedDocumentTests
+```
+
+The `VerifiedDocumentTests` target holds both file-handling suites. In the output,
+look for `Suite VerifiedDocumentTests passed` and
+`Suite LocalVaultDirectoryTests passed`, followed by `** TEST SUCCEEDED **`.
+The generic build above stays usable on its own, because it needs no simulator.
+
+Before installing, check that the emulator or device can run the app. The app
+needs Android 8.0 (API level 26) or later to run; that is `minSdk` in
+[`apps/android/app/build.gradle.kts`](apps/android/app/build.gradle.kts), which
+is separate from the SDK platform it is built against (`compileSdk`). It packages
+native libraries for `arm64-v8a` and `x86_64` only. With one emulator or device
+connected:
+
+```sh
+adb shell getprop ro.build.version.sdk
+adb shell getprop ro.product.cpu.abilist
+```
+
+The first number must be 26 or higher, and the comma-separated list must include
+`arm64-v8a` or `x86_64`. For example, an API 35 x86_64 emulator might print
+(illustrative output):
+
+```text
+35
+x86_64,x86
+```
+
+That emulator can run the app. An `x86`-only or `armeabi-v7a`-only image cannot,
+whatever its API level.
+
 From the repository root, with a connected emulator or device (`adb devices` shows it as
 `device`), install and launch the debug APK that `assembleDebug` writes under
 `apps/android/`:
@@ -143,8 +190,25 @@ Generated bindings are committed for review and reproducible native builds. Rege
 
 The Verify workflow runs the Rust suite, formatting and lint checks, and the
 public Node.js vectors on pull requests and pushes to `main`. Its macOS job
-also checks that bindings regenerate without a diff and inspects both iOS
-slices and both Android ABIs for fixture code and unexpected bridge symbols.
+runs the Swift bridge smoke test from a temporary Cargo target directory with
+spaces and checks that regenerating bindings leaves tracked files unchanged.
+It also builds both iOS slices and both Android ABIs with the committed Cargo
+lockfile, inspects them for fixture code and unexpected bridge symbols, and
+checks that all tracked files, including `Cargo.lock`, remain unchanged.
+
+To reproduce the public vector checks locally, use Node.js 24 to match CI.
+Include the Node.js and OpenSSL versions when reporting a failure, since
+OpenSSL versions can report the same rejected payload differently.
+
+```sh
+node -p '"Node.js " + process.version + " / OpenSSL " + process.versions.openssl'
+node --test "scripts/check-*.mjs"
+```
+
+The Android JVM job logs the active Java runtime before running Gradle checks.
+When reporting a difference between local and CI results, include the output
+of `java -version` from your local shell and `./apps/android/gradlew --version`
+for the JVM used by the Gradle wrapper.
 
 The Android job also runs `./scripts/check-android-maven-mirror.sh`, which reads
 the resolved repository URLs and fails if an empty or blank

@@ -2,10 +2,24 @@ import Foundation
 import Testing
 
 struct VerifiedDocumentTests {
-    private let fixture = Data((0..<16_385).map { UInt8(truncatingIfNeeded: $0) })
+    private let fixture = SyntheticDocumentSample.large.data
 
-    @Test func verifiesMultipleChunksAndEmptyFiles() throws {
-        for bytes in [fixture, Data()] {
+    @Test func offersShortAndLargeSyntheticSamples() {
+        let short = SyntheticDocumentSample.short
+        #expect(short.label == "Short (43 bytes)")
+        #expect(short.filename == "sotto-test-document.bin")
+        #expect(short.data == Data("Sotto Authenticator synthetic save fixture\n".utf8))
+        #expect(short.data.count == 43)
+
+        let large = SyntheticDocumentSample.large
+        #expect(large.label == "Large (16,385 bytes)")
+        #expect(large.filename == "sotto-test-document-large.bin")
+        #expect(large.data.count == 16_385)
+        #expect(large.data == Data((0..<16_385).map { UInt8(truncatingIfNeeded: $0) }))
+    }
+
+    @Test func verifiesOfferedSamplesAndEmptyFiles() throws {
+        for bytes in SyntheticDocumentSample.allCases.map(\.data) + [Data()] {
             try withSavedFile(bytes) { url in
                 try VerifiedDocument.check(at: url, against: bytes)
             }
