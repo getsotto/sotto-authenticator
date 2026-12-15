@@ -33,6 +33,8 @@ jobs:
         run: cargo test --workspace --locked
       - name: Run the public Node.js vector checks
         run: node --test "scripts/check-*.mjs"
+      - name: Run the iOS relaunch runner tests
+        run: python3 scripts/test-check-ios-revocation-relaunch.py
 
   android-unit-tests:
     name: Android JVM unit tests
