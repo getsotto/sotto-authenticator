@@ -581,6 +581,15 @@ xcrun simctl list runtimes
 python3 scripts/check-ios-revocation-relaunch.py com.apple.CoreSimulator.SimRuntime.iOS-27-2
 ```
 
+The runner creates an iPhone 17 by default. If your runtime doesn't support
+that model, pick one listed under its `supportedDeviceTypes` in
+`xcrun simctl list runtimes -j` and pass its name:
+
+```sh
+python3 scripts/check-ios-revocation-relaunch.py \
+  com.apple.CoreSimulator.SimRuntime.iOS-27-2 --device-type "iPhone 16"
+```
+
 ### Checkpoint readback after a simulator restart
 
 The restart option boots the disposable simulator before the writer,
