@@ -158,6 +158,11 @@ node -p '"Node.js " + process.version + " / OpenSSL " + process.versions.openssl
 node --test "scripts/check-*.mjs"
 ```
 
+The Android JVM job logs the active Java runtime before running Gradle checks.
+When reporting a difference between local and CI results, include the output
+of `java -version` from your local shell and `./apps/android/gradlew --version`
+for the JVM used by the Gradle wrapper.
+
 The Android job also runs `./scripts/check-android-maven-mirror.sh`, which reads
 the resolved repository URLs and fails if an empty or blank
 `SOTTO_MAVEN_CENTRAL_MIRROR` does not fall back to Maven Central.
