@@ -2,6 +2,7 @@ package dev.getsotto.authenticator
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -74,6 +75,35 @@ class VerifiedDocumentSaveTest {
         }
         assertEquals("Read failed after the document", error.message)
         assertTrue(closed)
+    }
+
+    @Test
+    fun keepsTheReadErrorWhenClosingAlsoFailsAfterAPartialRead() {
+        var closeCalls = 0
+        var readCalls = 0
+        val readFailure = IOException("Read failed after a partial document")
+        val closeFailure = IOException("Close failed after the read error")
+        val input = object : ByteArrayInputStream(bytes) {
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                readCalls += 1
+                if (readCalls == 1) return super.read(buffer, offset, minOf(length, 2))
+                throw readFailure
+            }
+
+            override fun close() {
+                closeCalls += 1
+                throw closeFailure
+            }
+        }
+
+        val error = assertThrows(IOException::class.java) {
+            writeAndVerifyDocument(bytes, { ByteArrayOutputStream() }) { input }
+        }
+
+        assertSame(readFailure, error)
+        assertArrayEquals(arrayOf<Throwable>(closeFailure), error.suppressed)
+        assertEquals(2, readCalls)
+        assertEquals(1, closeCalls)
     }
 
     @Test
