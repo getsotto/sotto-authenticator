@@ -122,3 +122,5 @@ jobs:
         run: ./scripts/check-portable-vault-release.sh
       - name: Swift Recovery Check
         run: swift -swift-version 6 scripts/check-recovery-recipient.swift
+      - name: Android Recovery Probe Regression Test
+        run: bash scripts/test-check-recovery-android.sh
