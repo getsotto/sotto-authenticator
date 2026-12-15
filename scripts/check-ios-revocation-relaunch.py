@@ -40,9 +40,17 @@ def run_phase(test_run, destination, test):
         cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
     )
     observations = set(PROCESS_MARKER.findall(result.stdout))
-    if result.returncode or len(observations) != 1:
+    if result.returncode:
         print(result.stdout)
-        raise SystemExit(f"{test} did not pass with one observed app process.")
+        raise SystemExit(f"{test} failed: xcodebuild exited with status {result.returncode}.")
+    if not observations:
+        print(result.stdout)
+        raise SystemExit(f"{test} passed in xcodebuild but no app process marker was found.")
+    if len(observations) > 1:
+        print(result.stdout)
+        raise SystemExit(
+            f"{test} passed in xcodebuild but reported {len(observations)} distinct app process observations."
+        )
     observed_test, pid = observations.pop()
     if observed_test != test:
         raise SystemExit(f"Expected {test} but ran {observed_test}.")
