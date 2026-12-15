@@ -5,6 +5,35 @@
 # configured, so the check needs no Android SDK and no dependency downloads.
 set -euo pipefail
 
+usage() {
+  cat <<'EOF'
+Usage: scripts/check-android-maven-mirror.sh [-h | --help]
+
+Checks that apps/android/settings.gradle.kts resolves Maven Central for an unset,
+empty, blank and configured SOTTO_MAVEN_CENTRAL_MIRROR.
+
+The script runs apps/android/gradlew offline with scripts/android-maven-mirror.init.gradle,
+so it needs a JDK that the Gradle wrapper supports and the pinned Gradle
+distribution. It needs no Android SDK and downloads no dependencies.
+
+SOTTO_MAVEN_CENTRAL_MIRROR is the optional setting under test. The script sets
+each of the four variants itself and ignores any value in your environment.
+
+Run it with no arguments to check all four cases. It exits 0 when every case
+passes and 1 on the first failure.
+EOF
+}
+
+if [[ $# -gt 0 ]]; then
+  if [[ "$1" == -h || "$1" == --help ]]; then
+    usage
+    exit 0
+  fi
+  printf 'Unknown argument: %s\n\n' "$1" >&2
+  usage >&2
+  exit 2
+fi
+
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 gradlew="$root/apps/android/gradlew"
 init_script="$root/scripts/android-maven-mirror.init.gradle"
