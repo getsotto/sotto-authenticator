@@ -25,6 +25,10 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Report host Rust toolchain
+        run: |
+          rustc --version
+          cargo --version
       - name: Check Rust formatting and lints
         run: |
           cargo fmt --all -- --check
@@ -51,6 +55,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+      - name: Report Android Java runtime
+        run: java -version
       - name: Check the Maven Central mirror setting
         run: ./scripts/check-android-maven-mirror.sh
       - name: Check Unix launcher line endings
