@@ -30,6 +30,17 @@ script_dir="$(cd "$(dirname "$0")" && pwd)"
 serial="$1"
 adb="$sdk/platform-tools/adb"
 android_jar="$sdk/platforms/android-37.0/android.jar"
+d8="$sdk/build-tools/37.0.0/d8"
+if [[ ! -r "$android_jar" ]]; then
+  echo "Missing or unreadable Android platform JAR: $android_jar" >&2
+  echo "Install the SDK package platforms;android-37.0 with sdkmanager." >&2
+  exit 1
+fi
+if [[ ! -x "$d8" ]]; then
+  echo "Missing or non-executable D8: $d8" >&2
+  echo "Install the SDK package build-tools;37.0.0 with sdkmanager." >&2
+  exit 1
+fi
 api="$("$adb" -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r')"
 if [[ ! "$api" =~ ^[0-9]+$ ]] || (( api < 37 )); then
   echo "The HPKE probe requires Android API 37 or later." >&2
@@ -48,7 +59,7 @@ trap cleanup EXIT
 
 javac --release 17 -classpath "$android_jar" -d "$build_dir" "$script_dir/RecoveryHpkeProbe.java"
 # This D8 supports API 36 bytecode. The probe checks for API 37 at runtime.
-"$sdk/build-tools/37.0.0/d8" --min-api 36 --lib "$android_jar" \
+"$d8" --min-api 36 --lib "$android_jar" \
   --output "$build_dir/probe.jar" "$build_dir/RecoveryHpkeProbe.class"
 
 remote_dir="$("$adb" -s "$serial" shell mktemp -d /data/local/tmp/sotto-hpke.XXXXXX | tr -d '\r')"
