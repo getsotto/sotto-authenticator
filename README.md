@@ -102,6 +102,29 @@ xcodebuild -project apps/ios/AuthenticatorSpike.xcodeproj \
 ./apps/android/gradlew -p apps/android assembleDebug
 ```
 
+To run the iOS file-handling tests, first build the framework with
+`./scripts/build-rust-ios.sh` as above. Then pick an available simulator and
+copy its UDID from the parentheses after the device name:
+
+```sh
+xcrun simctl list devices available
+```
+
+From the repository root, run the focused test target with that UDID in place of
+`SIMULATOR_UDID`:
+
+```sh
+xcodebuild test -project apps/ios/AuthenticatorSpike.xcodeproj \
+  -scheme AuthenticatorSpike \
+  -destination 'platform=iOS Simulator,id=SIMULATOR_UDID' \
+  -only-testing:VerifiedDocumentTests
+```
+
+The `VerifiedDocumentTests` target holds both file-handling suites. In the output,
+look for `Suite VerifiedDocumentTests passed` and
+`Suite LocalVaultDirectoryTests passed`, followed by `** TEST SUCCEEDED **`.
+The generic build above stays usable on its own, because it needs no simulator.
+
 Before installing, check that the emulator or device can run the app. The app
 needs Android 8.0 (API level 26) or later to run; that is `minSdk` in
 [`apps/android/app/build.gradle.kts`](apps/android/app/build.gradle.kts), which
