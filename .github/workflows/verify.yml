@@ -29,6 +29,8 @@ jobs:
         run: |
           cargo fmt --all -- --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Check that Swift bridge smoke tests preserve Cargo failures
+        run: bash scripts/check-smoke-swift-bridge-failure.sh
       - name: Run the Rust suite
         run: cargo test --workspace --locked
       - name: Run the public Node.js vector checks
