@@ -5,6 +5,13 @@ devices using a file and a recovery phrase. The evidence below comes from
 synthetic fixtures. The export format is provisional pending independent
 cryptographic and platform review. [ADR 0005](../decisions/0005-portable-encrypted-vault-export.md)
 
+Go straight to what you want to do:
+
+- Run the host Rust check: [Shared Rust reader](#shared-rust-reader)
+- Run the iOS simulator check: [Checkpoint readback after an iOS app relaunch](#checkpoint-readback-after-an-ios-app-relaunch)
+- Run the Android instrumentation check: [Android Keystore recipient probe](#android-keystore-recipient-probe)
+- Review the open questions: [Questions for independent review](#questions-for-independent-review)
+
 ## Evidence available
 
 - **JSON acceptance.** The shared [payload cases](../../crates/authenticator-bridge/src/portable_vault/fixtures/payload-json-cases.json)
