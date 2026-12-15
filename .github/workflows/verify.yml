@@ -41,6 +41,10 @@ jobs:
           node --test "scripts/check-*.mjs"
       - name: Check Android document save samples
         run: python3 scripts/check-android-document-save-samples.py
+      - name: Test the Swift bridge smoke binary diagnostics
+        run: ./scripts/test-check-bindings-custom-target.sh
+      - name: Test the iOS relaunch check diagnostics
+        run: python3 scripts/test-check-ios-revocation-relaunch.py
 
   android-unit-tests:
     name: Android JVM unit tests
@@ -61,6 +65,8 @@ jobs:
         run: java -version
       - name: Check the Maven Central mirror setting
         run: ./scripts/check-android-maven-mirror.sh
+      - name: Check that the Android build script looks for cargo-ndk first
+        run: ./scripts/check-build-rust-android-prereqs.sh
       - name: Install Android SDK platform
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
@@ -131,6 +137,8 @@ jobs:
         run: |
           ./scripts/check-bindings-custom-target.sh
           git diff --exit-code
+      - name: Check that a failed iOS packaging step keeps the previous framework
+        run: ./scripts/check-build-rust-ios-packaging.sh
       - name: Build iOS and Android Rust libraries with a custom Cargo target directory
         env:
           CARGO_TARGET_DIR: &mobile_target ${{ runner.temp }}/sotto mobile cargo target
