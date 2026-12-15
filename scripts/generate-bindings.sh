@@ -1,6 +1,33 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+usage() {
+  cat <<'USAGE'
+Usage: scripts/generate-bindings.sh [-h | --help]
+
+Builds the authenticator-bridge library with Cargo, then regenerates both sets
+of committed bindings from it, overwriting them:
+  Swift:  apps/ios/Authenticator/Generated/
+  Kotlin: apps/android/app/src/main/java/dev/getsotto/authenticator/
+
+It takes no other options. Run it from any directory.
+USAGE
+}
+
+if (($#)); then
+  case "$1" in
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "generate-bindings.sh: unsupported argument: $1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+fi
+
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
 
