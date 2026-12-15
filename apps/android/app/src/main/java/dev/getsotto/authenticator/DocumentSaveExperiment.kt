@@ -19,15 +19,32 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
+private class SaveSample(val fileName: String, val bytes: ByteArray, val label: String)
+
+private val SAVE_SAMPLES = listOf(
+    SaveSample(
+        fileName = "sotto-test-document.bin",
+        bytes = "Sotto Authenticator synthetic save fixture\n".encodeToByteArray(),
+        label = "Save synthetic test document",
+    ),
+    SaveSample(
+        fileName = "sotto-test-document-16385.bin",
+        bytes = ByteArray(16_385) { it.toByte() },
+        label = "Save 16,385-byte test document",
+    ),
+)
+
 @Composable
 internal fun DocumentSaveExperiment() {
     val resolver = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
+    var selected by remember { mutableStateOf(SAVE_SAMPLES.first()) }
     val picker = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream"),
     ) { uri ->
+        val sample = selected
         when {
             uri == null -> status = "Save cancelled."
             uri.scheme != ContentResolver.SCHEME_CONTENT -> status = "Unsupported document location."
@@ -37,7 +54,7 @@ internal fun DocumentSaveExperiment() {
                 try {
                     withContext(Dispatchers.IO) {
                         writeAndVerifyDocument(
-                            bytes = "Sotto Authenticator synthetic save fixture\n".encodeToByteArray(),
+                            bytes = sample.bytes,
                             openOutput = { resolver.openOutputStream(uri, "wt") },
                             reopenInput = { resolver.openInputStream(uri) },
                         )
@@ -57,15 +74,18 @@ internal fun DocumentSaveExperiment() {
             }
         }
     }
-    Button(enabled = !busy, onClick = {
-        status = ""
-        try {
-            picker.launch("sotto-test-document.bin")
-        } catch (_: ActivityNotFoundException) {
-            status = "Document picker unavailable."
+    for (sample in SAVE_SAMPLES) {
+        Button(enabled = !busy, onClick = {
+            status = ""
+            selected = sample
+            try {
+                picker.launch(sample.fileName)
+            } catch (_: ActivityNotFoundException) {
+                status = "Document picker unavailable."
+            }
+        }) {
+            Text(sample.label)
         }
-    }) {
-        Text("Save synthetic test document")
     }
     if (status.isNotEmpty()) Text(status)
 }
