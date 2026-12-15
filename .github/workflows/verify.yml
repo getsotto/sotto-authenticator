@@ -131,6 +131,8 @@ jobs:
         run: |
           ./scripts/check-bindings-custom-target.sh
           git diff --exit-code
+      - name: Check that a failed iOS packaging step keeps the previous framework
+        run: ./scripts/check-build-rust-ios-packaging.sh
       - name: Build iOS and Android Rust libraries with a custom Cargo target directory
         env:
           CARGO_TARGET_DIR: &mobile_target ${{ runner.temp }}/sotto mobile cargo target
