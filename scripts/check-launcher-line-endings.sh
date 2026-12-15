@@ -8,7 +8,10 @@ script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 repo_root=$(git -C "$script_dir" rev-parse --show-toplevel)
 cd "$repo_root"
 
-mapfile -t paths < <(git ls-files -- ':(glob)scripts/*.sh' ':(literal)apps/android/gradlew')
+paths=()
+while IFS= read -r line; do
+  paths+=("$line")
+done < <(git ls-files -- ':(glob)scripts/*.sh' ':(literal)apps/android/gradlew')
 if [ "${#paths[@]}" -eq 0 ]; then
   echo "FAIL: no Unix launchers found in the index"
   exit 1
