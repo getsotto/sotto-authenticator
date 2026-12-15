@@ -73,10 +73,10 @@ if [ "$status" -ne 0 ] || grep -q 'FAIL:' <<<"$output"; then
 fi
 
 case "$output" in
-  *"OK: toolchain cargo ran: cargo ndk -t arm64-v8a -t x86_64"*) ;;
+  *"OK: Android targets added to $expected_toolchain"*"OK: toolchain cargo ran: cargo ndk -t arm64-v8a -t x86_64"*) ;;
   *)
     echo "$output" >&2
-    echo "FAIL: toolchain cargo did not run cargo ndk" >&2
+    echo "FAIL: toolchain cargo did not run cargo ndk, or target installation was not verified" >&2
     exit 1
     ;;
 esac
