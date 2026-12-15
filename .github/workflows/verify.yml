@@ -59,6 +59,8 @@ jobs:
         run: java -version
       - name: Check the Maven Central mirror setting
         run: ./scripts/check-android-maven-mirror.sh
+      - name: Check that the Android build script looks for cargo-ndk first
+        run: ./scripts/check-build-rust-android-prereqs.sh
       - name: Install Android SDK platform
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
