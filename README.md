@@ -198,6 +198,23 @@ which data it can omit. A physical backup and restore still needs verification.
 Run `./scripts/check-bindings-custom-target.sh` to smoke-test the Swift bridge
 with a fresh Cargo target directory outside the checkout.
 
+To check only how that script reports a missing smoke binary, run its test from
+the repository root. It runs on any machine with Bash and Git, with no Xcode or
+Rust build:
+
+```sh
+./scripts/test-check-bindings-custom-target.sh
+```
+
+The test replaces the smoke helper with a stub and covers three cases for the
+`swift-bridge-smoke` binary in the temporary target directory. It expects a
+failure that names the expected path when the binary is missing, the same
+failure when the file exists without execute permission, and success when it is
+executable. It never compiles or runs Swift, so it does not replace the full
+check above. Run the full check after changing the smoke helper, binding
+generation, the Swift smoke source or how the Cargo target directory is chosen.
+The Verify workflow runs both.
+
 Generated bindings are committed for review and reproducible native builds. Regenerate them only through the script. Native libraries and build outputs are generated locally and are not committed.
 
 The Verify workflow runs the Rust suite, formatting and lint checks, and the
