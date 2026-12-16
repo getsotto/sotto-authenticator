@@ -118,7 +118,8 @@ at the published path. It also confirms that a successful retry replaces the old
 framework with one that has both the device and simulator slices. Because the
 tools are stand-ins, it does not show that the real framework is valid. Run the
 real `./scripts/build-rust-ios.sh` and the Xcode build above for that. The Verify
-workflow runs both.
+workflow runs this check and the real `./scripts/build-rust-ios.sh`, but does not
+run the Xcode app build.
 
 To run the iOS file-handling tests, first build the framework with
 `./scripts/build-rust-ios.sh` as above. Then pick an available simulator and
