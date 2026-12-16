@@ -4,8 +4,10 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
 
-target_dir="$(cargo metadata --format-version=1 --no-deps |
-  python3 -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])')"
+# Read the metadata before parsing it, so a Cargo failure stops the script with Cargo's own
+# diagnostic and exit status instead of handing Python an empty input.
+cargo_metadata="$(cargo metadata --format-version=1 --no-deps)"
+target_dir="$(python3 -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])' <<< "$cargo_metadata")"
 library_dir="$target_dir/debug"
 smoke_binary="$target_dir/swift-bridge-smoke"
 
