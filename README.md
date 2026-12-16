@@ -226,6 +226,22 @@ The Android job also runs `./scripts/check-android-maven-mirror.sh`, which reads
 the resolved repository URLs and fails if an empty or blank
 `SOTTO_MAVEN_CENTRAL_MIRROR` does not fall back to Maven Central.
 
+To check that script's argument handling without Gradle, run its test from the
+repository root:
+
+```sh
+./scripts/test-check-android-maven-mirror.sh
+```
+
+The test copies the script next to a stub Gradle wrapper, so it needs no JDK or
+Android SDK. It confirms that `--help` and `-h` print usage and that an unknown
+argument fails, both before Gradle starts, and that running without arguments
+still makes the four Gradle calls. It cannot show that Gradle resolves the right
+repositories. For that, run the real
+[mirror check](scripts/check-android-maven-mirror.sh) after changing
+`apps/android/settings.gradle.kts` or the mirror setting. The Verify workflow runs
+both.
+
 The Rust dependency audit checks `Cargo.lock` against RustSec on pull requests,
 pushes to `main` and once a week. Known vulnerabilities fail the check.
 Maintenance warnings appear in the job log. To repeat the scan locally, run
