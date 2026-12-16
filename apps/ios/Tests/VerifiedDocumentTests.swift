@@ -26,6 +26,20 @@ struct VerifiedDocumentTests {
         }
     }
 
+    @Test(arguments: [8_192, 16_384])
+    func verifiesFilesThatEndExactlyOnAReadBoundary(length: Int) throws {
+        let expected = Data(fixture.prefix(length))
+
+        try withSavedFile(expected) { url in
+            try VerifiedDocument.check(at: url, against: expected)
+        }
+        try withSavedFile(expected + Data([0])) { url in
+            #expect(throws: CocoaError(.fileReadCorruptFile)) {
+                try VerifiedDocument.check(at: url, against: expected)
+            }
+        }
+    }
+
     @Test func rejectsTruncationTrailingBytesAndSameLengthCorruption() throws {
         var changed = fixture
         changed[8192] ^= 1

@@ -597,6 +597,19 @@ python3 scripts/check-ios-revocation-relaunch.py \
   com.apple.CoreSimulator.SimRuntime.iOS-27-2 --device-type "iPhone 16"
 ```
 
+When changing only the runner's failure messages, you can also run its
+[Python tests](../../scripts/test-check-ios-revocation-relaunch.py) from the
+repository root without Xcode or a simulator:
+
+```sh
+python3 scripts/test-check-ios-revocation-relaunch.py
+```
+
+These tests mock the Xcode output to check the runner's diagnostics. They do not
+replace the simulator check above, which is the only one that confirms
+checkpoint readback in a second app process. The Verify workflow runs the same
+Python tests.
+
 ### Checkpoint readback after a simulator restart
 
 The restart option boots the disposable simulator before the writer,
