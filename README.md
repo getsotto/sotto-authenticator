@@ -102,6 +102,25 @@ xcodebuild -project apps/ios/AuthenticatorSpike.xcodeproj \
 ./apps/android/gradlew -p apps/android assembleDebug
 ```
 
+To check how `./scripts/build-rust-ios.sh` handles a failed packaging step, run
+its regression check from the repository root. It needs Bash and Python 3, but no
+Rust targets or Xcode:
+
+```sh
+./scripts/check-build-rust-ios-packaging.sh
+```
+
+The check runs a copy of the build script in a scratch directory, with stand-ins
+for `rustup`, `cargo` and `xcodebuild`, so `build/ios` in your checkout is left
+alone. It confirms that a failed packaging step exits with an error, that it keeps
+a previous framework with its contents, and that on a fresh tree it leaves nothing
+at the published path. It also confirms that a successful retry replaces the old
+framework with one that has both the device and simulator slices. Because the
+tools are stand-ins, it does not show that the real framework is valid. Run the
+real `./scripts/build-rust-ios.sh` and the Xcode build above for that. The Verify
+workflow runs this check and the real `./scripts/build-rust-ios.sh`, but does not
+run the Xcode app build.
+
 To run the iOS file-handling tests, first build the framework with
 `./scripts/build-rust-ios.sh` as above. Then pick an available simulator and
 copy its UDID from the parentheses after the device name:
