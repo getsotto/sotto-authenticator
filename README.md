@@ -234,6 +234,23 @@ check above. Run the full check after changing the smoke helper, binding
 generation, the Swift smoke source or how the Cargo target directory is chosen.
 The Verify workflow runs both.
 
+To check how `./scripts/smoke-swift-bridge.sh` finds its Cargo target directory,
+run its test from the repository root. It needs Bash and Python 3, but no Xcode,
+Rust build or Swift compiler:
+
+```sh
+./scripts/test-smoke-swift-bridge-metadata.sh
+```
+
+The test copies the script into a scratch tree and replaces `cargo`, the binding
+generator and `swiftc` with stand-ins. It covers two cases. A failing
+`cargo metadata` must stop the script with Cargo's diagnostic and exit status,
+without a Python traceback or a binding generation run. A target directory
+whose path contains a space must still build and run the smoke binary. It never
+compiles or runs real Swift, so it does not replace the full smoke check. Run the
+full check after changing the smoke helper, binding generation or the Swift smoke
+source. The Verify workflow runs this test too.
+
 Generated bindings are committed for review and reproducible native builds. Regenerate them only through the script. Native libraries and build outputs are generated locally and are not committed.
 
 The Verify workflow runs the Rust suite, formatting and lint checks, and the
