@@ -2,40 +2,57 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct DocumentSaveExperiment: View {
-    nonisolated private static let fixture = Data("Sotto Authenticator synthetic save fixture\n".utf8)
+    @State private var selectedSample = SyntheticDocumentSample.short
     @State private var showingPicker = false
     @State private var verifying = false
     @State private var status = ""
 
     var body: some View {
+        Picker("Synthetic test document sample", selection: $selectedSample) {
+            ForEach(SyntheticDocumentSample.allCases) { sample in
+                Text(sample.label).tag(sample)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .disabled(showingPicker || verifying)
+
         Button("Save synthetic test document") {
             status = ""
             showingPicker = true
         }
         .disabled(showingPicker || verifying)
-        .fileExporter(isPresented: $showingPicker, item: Self.fixture, contentTypes: [.data],
-                      defaultFilename: "sotto-test-document.bin") { result in
+        .fileExporter(isPresented: $showingPicker, item: selectedSample.data, contentTypes: [.data],
+                      defaultFilename: selectedSample.filename) { result in
             guard case let .success(destination) = result else {
-                status = "Save failed."
+                finish(with: "Save failed.")
                 return
             }
+            let expected = selectedSample.data
             verifying = true
             status = "Checking the saved document…"
             Task {
                 do {
                     try await Task.detached {
-                        try VerifiedDocument.check(at: destination, against: Self.fixture)
+                        try VerifiedDocument.check(at: destination, against: expected)
                     }.value
-                    status = "Synthetic document saved and verified."
+                    finish(with: "Synthetic document saved and verified.")
                 } catch {
-                    status = "Save failed. The selected document could not be verified."
+                    finish(with: "Save failed. The selected document could not be verified.")
                 }
                 verifying = false
             }
         } onCancellation: {
-            status = "Save cancelled."
+            finish(with: "Save cancelled.")
         }
 
         if !status.isEmpty { Text(status) }
+    }
+
+    /// Shows the final outcome and announces it, so a VoiceOver user hears it without searching for the text.
+    /// The in-progress message is shown without an announcement because a result always follows it.
+    private func finish(with message: String) {
+        status = message
+        AccessibilityNotification.Announcement(message).post()
     }
 }
