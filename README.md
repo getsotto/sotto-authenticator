@@ -72,6 +72,38 @@ The test runner lists each script and exits with status 0 when all four pass.
 If a check fails, it reports the failing script and exits with a nonzero status.
 CI runs the same scripts in the [Verify workflow](.github/workflows/verify.yml).
 
+### Android Maven mirror check tests
+
+From the repository root, test the Maven mirror check's argument handling
+without a JDK, Gradle distribution, or Android SDK:
+
+```sh
+./scripts/test-check-android-maven-mirror.sh
+```
+
+The test copies
+[`scripts/check-android-maven-mirror.sh`](scripts/check-android-maven-mirror.sh)
+into a scratch directory with a stub Gradle wrapper, so it exercises only the
+script's own argument handling: `--help`/`-h` print usage without starting
+Gradle, an unknown argument fails with usage on stderr, and running with no
+arguments still drives the four mirror cases (unset, empty, blank, and
+configured `SOTTO_MAVEN_CENTRAL_MIRROR`) through the stub. It does not verify
+what Gradle itself resolves.
+
+To verify real Gradle settings resolution, run the check itself:
+
+```sh
+./scripts/check-android-maven-mirror.sh
+```
+
+That runs the Gradle wrapper offline with
+[`scripts/android-maven-mirror.init.gradle`](scripts/android-maven-mirror.init.gradle),
+so it needs a JDK the wrapper supports and the pinned Gradle distribution,
+but no Android SDK and no dependency downloads. Run it after changing
+`apps/android/settings.gradle.kts` or the mirror handling to confirm Maven
+Central resolves as expected for each `SOTTO_MAVEN_CENTRAL_MIRROR` variant.
+CI runs both scripts in the [Verify workflow](.github/workflows/verify.yml).
+
 ### Native and mobile builds
 
 The build scripts below require macOS with Xcode 26.6 command line tools, Rust
