@@ -25,7 +25,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.isSensitiveData
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
@@ -139,7 +141,12 @@ class RecoveryPhrasePreviewActivity : ComponentActivity() {
             Text("Check sample word order")
         }
         entryMatches?.let { matches ->
-            Text(if (matches) "The sample words match." else "The sample words differ. Try again.")
+            // A polite live region makes TalkBack read the result when it appears, without moving focus.
+            // Choosing the next word clears the result, so it is not repeated for the following attempt.
+            Text(
+                if (matches) "The sample words match." else "The sample words differ. Try again.",
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
         }
         TextButton(onClick = { leaveEntry() }) {
             Text("Back to preview")
