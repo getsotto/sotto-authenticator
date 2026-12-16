@@ -25,7 +25,7 @@ struct DocumentSaveExperiment: View {
         .fileExporter(isPresented: $showingPicker, item: selectedSample.data, contentTypes: [.data],
                       defaultFilename: selectedSample.filename) { result in
             guard case let .success(destination) = result else {
-                status = "Save failed."
+                finish(with: "Save failed.")
                 return
             }
             let expected = selectedSample.data
@@ -36,16 +36,23 @@ struct DocumentSaveExperiment: View {
                     try await Task.detached {
                         try VerifiedDocument.check(at: destination, against: expected)
                     }.value
-                    status = "Synthetic document saved and verified."
+                    finish(with: "Synthetic document saved and verified.")
                 } catch {
-                    status = "Save failed. The selected document could not be verified."
+                    finish(with: "Save failed. The selected document could not be verified.")
                 }
                 verifying = false
             }
         } onCancellation: {
-            status = "Save cancelled."
+            finish(with: "Save cancelled.")
         }
 
         if !status.isEmpty { Text(status) }
+    }
+
+    /// Shows the final outcome and announces it, so a VoiceOver user hears it without searching for the text.
+    /// The in-progress message is shown without an announcement because a result always follows it.
+    private func finish(with message: String) {
+        status = message
+        AccessibilityNotification.Announcement(message).post()
     }
 }
