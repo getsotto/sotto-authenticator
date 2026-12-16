@@ -159,10 +159,22 @@ adb shell am start -n dev.getsotto.authenticator/.MainActivity
 ```
 
 To try document saving on Android or iOS, tap **Save synthetic test document**
-and choose a destination in the system picker. The app exports a fixed test
-string and reopens the saved document. It reports success once the length and SHA-256
+and choose a destination in the system picker. The app exports a synthetic test
+document and reopens the saved document. It reports success once the length and SHA-256
 digest match. This checks the bytes available from the provider at that moment.
 Cloud upload and recovery on another device require separate verification.
+
+On iOS, choose the sample before you tap the button. The segmented control above
+it offers **Short (43 bytes)**, which is selected by default and saves as
+`sotto-test-document.bin`, and **Large (16,385 bytes)**, which saves as
+`sotto-test-document-large.bin`. The large sample cycles through byte values 0 to
+255. It is more than 8,192 bytes, so verifying the saved file takes several reads,
+which is useful when trying a Files provider that returns data in smaller pieces.
+The control is disabled while the picker is open or the check is running, and each
+save is verified against the sample that was chosen for it.
+
+Android has no sample control. It always saves the 43-byte test string as
+`sotto-test-document.bin`.
 
 Open **Preview recovery phrase protection** on either platform to reveal and
 hide sample words. Android blocks capture of the preview and hides the words
