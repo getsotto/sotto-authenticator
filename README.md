@@ -103,8 +103,8 @@ xcodebuild -project apps/ios/AuthenticatorSpike.xcodeproj \
 ```
 
 To check how `./scripts/build-rust-ios.sh` handles a failed packaging step, run
-its regression check from the repository root. It needs only Bash and no Rust
-targets or Xcode:
+its regression check from the repository root. It needs Bash and Python 3, but no
+Rust targets or Xcode:
 
 ```sh
 ./scripts/check-build-rust-ios-packaging.sh
