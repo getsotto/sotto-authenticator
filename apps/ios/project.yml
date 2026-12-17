@@ -26,6 +26,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: dev.getsotto.authenticator.spike
         PRODUCT_NAME: SottoAuthenticatorSpike
         INFOPLIST_KEY_CFBundleDisplayName: Sotto Authenticator Spike
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
         INFOPLIST_KEY_NSFaceIDUsageDescription: Authenticate to use disposable synthetic signing and vault-key experiments.
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         GENERATE_INFOPLIST_FILE: YES
