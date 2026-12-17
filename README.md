@@ -195,6 +195,36 @@ adb install -r apps/android/app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n dev.getsotto.authenticator/.MainActivity
 ```
 
+To launch the iOS app on a simulator, build it with a derived data path so the
+app bundle is easy to find. This is the generic build above with one extra
+option, and it needs the framework from `./scripts/build-rust-ios.sh`:
+
+```sh
+xcodebuild -project apps/ios/AuthenticatorSpike.xcodeproj \
+  -scheme AuthenticatorSpike \
+  -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath build/ios-simulator \
+  ARCHS=arm64 build
+```
+
+List the available simulators and copy the UDID of one from the parentheses after
+its name. Choose an iPhone or iPad under an iOS 17.0 or later heading. The list
+also shows watchOS, tvOS and visionOS simulators, which cannot run the app. Then,
+from the repository root and with that UDID in place of `SIMULATOR_UDID`, boot it
+if needed and wait until it has finished booting, install the app and launch it:
+
+```sh
+xcrun simctl list devices available
+xcrun simctl bootstatus SIMULATOR_UDID -b
+xcrun simctl install SIMULATOR_UDID \
+  build/ios-simulator/Build/Products/Debug-iphonesimulator/SottoAuthenticatorSpike.app
+xcrun simctl launch SIMULATOR_UDID dev.getsotto.authenticator.spike
+```
+
+`bootstatus -b` does nothing when the simulator is already booted. The commands run
+without a window, so open the Simulator app to see the screen. The generic build
+above stays usable on its own, because it needs no derived data path.
+
 To try document saving on Android or iOS, tap **Save synthetic test document**
 and choose a destination in the system picker. The app exports a synthetic test
 document and reopens the saved document. It reports success once the length and SHA-256
