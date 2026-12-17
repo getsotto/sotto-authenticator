@@ -208,9 +208,10 @@ xcodebuild -project apps/ios/AuthenticatorSpike.xcodeproj \
 ```
 
 List the available simulators and copy the UDID of one from the parentheses after
-its name. Then, from the repository root and with that UDID in place of
-`SIMULATOR_UDID`, boot it if needed and wait until it has finished booting,
-install the app and launch it:
+its name. Choose an iPhone or iPad under an iOS 17.0 or later heading. The list
+also shows watchOS, tvOS and visionOS simulators, which cannot run the app. Then,
+from the repository root and with that UDID in place of `SIMULATOR_UDID`, boot it
+if needed and wait until it has finished booting, install the app and launch it:
 
 ```sh
 xcrun simctl list devices available
