@@ -61,16 +61,55 @@ For the portable vault counter tests and reviewer path, see issue
 
 ### Public Node.js vector checks
 
-From the repository root, run the four public vector checks with Node.js 24.
+From the repository root, run the public vector checks with Node.js 24.
 Node.js and the committed fixtures are the only requirements.
 
 ```sh
 node --test "scripts/check-*.mjs"
 ```
 
-The test runner lists each script and exits with status 0 when all four pass.
-If a check fails, it reports the failing script and exits with a nonzero status.
-CI runs the same scripts in the [Verify workflow](.github/workflows/verify.yml).
+The glob matches five scripts. Four are vector checks. The fifth,
+`check-recovery-sender-signature-errors.mjs`, tests the sender signature check's
+error messages. The test runner lists each script and exits with status 0 when
+all of them pass. If a check fails, it reports the failing script and exits with
+a nonzero status. CI runs the same scripts in the
+[Verify workflow](.github/workflows/verify.yml).
+
+While editing how the sender signature check reads its fixtures, run only the
+error message test:
+
+```sh
+node --test scripts/check-recovery-sender-signature-errors.mjs
+```
+
+It copies the check and its two fixtures into a temporary directory. It breaks
+each fixture in turn and expects the error to name the broken file and report
+the parser's own message, then confirms that the copy still passes with intact
+fixtures. That gives three quick results without running the other vector
+checks, and it never changes the committed fixtures.
+
+### Swift recovery fixture check
+
+A Swift check reads the same committed public fixtures through CryptoKit, as a
+second reader of the recovery formats. From the repository root on macOS 14 or
+later with a Swift 6 toolchain, such as the one in Xcode 26.6 that CI uses, run:
+
+```sh
+swift -swift-version 6 scripts/check-recovery-recipient.swift
+```
+
+It uses only the public fixtures in `scripts/fixtures` and synthetic payloads
+generated while it runs, so it needs no secrets and changes no files. It prints
+one line for each result and exits with status 0 when all of them pass. If a
+fixture cannot be read or decoded, it writes the fixture's filename and the
+reason to standard error and exits with status 1.
+
+Swift writes a module cache while it compiles the script. If your environment
+does not let it write to the default location, add `-module-cache-path` with a
+directory you can write to.
+
+CI runs this check in the macOS job of the
+[Verify workflow](.github/workflows/verify.yml), so it does not run on Linux.
 
 ### Native and mobile builds
 
