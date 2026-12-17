@@ -39,6 +39,7 @@ struct ContentView: View {
 
             Text("iOS protected key experiment")
                 .font(.headline)
+                .accessibilityAddTraits(.isHeader)
             Text("Synthetic Secure Enclave P-256 signing key. No account data or key material is displayed.")
                 .multilineTextAlignment(.center)
                 .font(.caption)
@@ -63,6 +64,7 @@ struct ContentView: View {
 
             Text("Temporary native vault-key experiment")
                 .font(.headline)
+                .accessibilityAddTraits(.isHeader)
             Text("Uses a synthetic AES key protected by Keychain user presence. The key enters app memory after authentication; the encrypted fixture remains in memory only.")
                 .multilineTextAlignment(.center)
                 .font(.caption)
