@@ -121,6 +121,24 @@ real `./scripts/build-rust-ios.sh` and the Xcode build above for that. The Verif
 workflow runs this check and the real `./scripts/build-rust-ios.sh`, but does not
 run the Xcode app build.
 
+To check the order of the steps in `./scripts/build-rust-android.sh`, run its
+regression check from the repository root. It needs only Bash, with no cargo-ndk,
+Rust targets, Android SDK or NDK:
+
+```sh
+./scripts/check-build-rust-android-prereqs.sh
+```
+
+The check runs the build script with stand-ins for `cargo` and `rustup`. It
+confirms that without cargo-ndk the script exits with an error and the install
+command, and never calls `rustup`, so no Rust targets are downloaded for a build
+that cannot run. With cargo-ndk it confirms that the script checks for it first,
+then adds both Android Rust targets and builds the `arm64-v8a` and `x86_64`
+libraries. Because the tools are stand-ins, it does not show that the libraries
+compile. Run the real `./scripts/build-rust-android.sh`, with cargo-ndk and the
+Android NDK installed, for that. The Verify workflow runs this check in its
+Android job and the real script in its mobile job.
+
 To run the iOS file-handling tests, first build the framework with
 `./scripts/build-rust-ios.sh` as above. Then pick an available simulator and
 copy its UDID from the parentheses after the device name:
