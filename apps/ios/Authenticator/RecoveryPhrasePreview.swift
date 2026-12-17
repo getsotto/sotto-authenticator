@@ -1,6 +1,29 @@
 import SwiftUI
 import UIKit
 
+/// The sample orders the preview can show. Both use the same three sample-word buttons.
+private enum SampleExample: CaseIterable, Identifiable {
+    case differentWords
+    case repeatedWord
+
+    var id: Self { self }
+
+    var label: String {
+        switch self {
+        case .differentWords: "Three different words"
+        case .repeatedWord: "One word twice"
+        }
+    }
+
+    /// Indices into the sample words, in the order the person must enter them.
+    var expectedIndices: [Int] {
+        switch self {
+        case .differentWords: [1, 2, 0]
+        case .repeatedWord: [1, 2, 1]
+        }
+    }
+}
+
 struct RecoveryPhrasePreview: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -10,9 +33,10 @@ struct RecoveryPhrasePreview: View {
     @State private var selectedIndices: [Int] = []
     @State private var entryMatches: Bool?
     @State private var screenshotNotice = false
+    @State private var example = SampleExample.differentWords
 
     private let sampleWords = ["placeholder", "sample", "preview"]
-    private let expectedIndices = [1, 2, 0]
+    private var expectedIndices: [Int] { example.expectedIndices }
 
     private var canShowWords: Bool { scenePhase == .active && !isSceneCaptured }
     private var showsWords: Bool { revealed && canShowWords }
@@ -47,6 +71,7 @@ struct RecoveryPhrasePreview: View {
         .onChange(of: canShowWords) {
             if !canShowWords { clearVisibleWords() }
         }
+        .onChange(of: example) { clearVisibleWords() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.userDidTakeScreenshotNotification)) { _ in
             clearVisibleWords()
             screenshotNotice = true
@@ -57,6 +82,12 @@ struct RecoveryPhrasePreview: View {
     @ViewBuilder
     private var previewContent: some View {
         Text("This preview uses sample words. Keep real recovery words private and avoid photographing them.")
+        Picker("Sample example", selection: $example) {
+            ForEach(SampleExample.allCases) { example in
+                Text(example.label).tag(example)
+            }
+        }
+        .pickerStyle(.segmented)
         Button(showsWords ? "Hide sample words" : "Reveal sample words") {
             if canShowWords { revealed.toggle() }
         }
