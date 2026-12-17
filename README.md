@@ -88,6 +88,29 @@ the parser's own message, then confirms that the copy still passes with intact
 fixtures. That gives three quick results without running the other vector
 checks, and it never changes the committed fixtures.
 
+### Swift recovery fixture check
+
+A Swift check reads the same committed public fixtures through CryptoKit, as a
+second reader of the recovery formats. From the repository root on macOS 14 or
+later with a Swift 6 toolchain, such as the one in Xcode 26.6 that CI uses, run:
+
+```sh
+swift -swift-version 6 scripts/check-recovery-recipient.swift
+```
+
+It uses only the public fixtures in `scripts/fixtures` and synthetic payloads
+generated while it runs, so it needs no secrets and changes no files. It prints
+one line for each result and exits with status 0 when all of them pass. If a
+fixture cannot be read or decoded, it writes the fixture's filename and the
+reason to standard error and exits with status 1.
+
+Swift writes a module cache while it compiles the script. If your environment
+does not let it write to the default location, add `-module-cache-path` with a
+directory you can write to.
+
+CI runs this check in the macOS job of the
+[Verify workflow](.github/workflows/verify.yml), so it does not run on Linux.
+
 ### Native and mobile builds
 
 The build scripts below require macOS with Xcode 26.6 command line tools, Rust
