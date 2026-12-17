@@ -25,16 +25,28 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Report host Rust toolchain
+        run: |
+          rustc --version
+          cargo --version
       - name: Check Rust formatting and lints
         run: |
           cargo fmt --all -- --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
-      - name: Check that Swift bridge smoke tests preserve Cargo failures
-        run: bash scripts/check-smoke-swift-bridge-failure.sh
       - name: Run the Rust suite
         run: cargo test --workspace --locked
       - name: Run the public Node.js vector checks
-        run: node --test "scripts/check-*.mjs"
+        run: |
+          node -p '"Node.js " + process.version + " / OpenSSL " + process.versions.openssl'
+          node --test "scripts/check-*.mjs"
+      - name: Test the Swift bridge smoke binary diagnostics
+        run: ./scripts/test-check-bindings-custom-target.sh
+      - name: Test the Swift smoke target directory lookup
+        run: ./scripts/test-smoke-swift-bridge-metadata.sh
+      - name: Test the iOS relaunch check diagnostics
+        run: python3 scripts/test-check-ios-revocation-relaunch.py
+      - name: Test the Android Maven mirror check arguments
+        run: ./scripts/test-check-android-maven-mirror.sh
 
   android-unit-tests:
     name: Android JVM unit tests
@@ -51,8 +63,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+      - name: Report Android Java runtime
+        run: java -version
       - name: Check the Maven Central mirror setting
         run: ./scripts/check-android-maven-mirror.sh
+      - name: Check that the Android build script looks for cargo-ndk first
+        run: ./scripts/check-build-rust-android-prereqs.sh
       - name: Install Android SDK platform
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
@@ -123,6 +139,8 @@ jobs:
         run: |
           ./scripts/check-bindings-custom-target.sh
           git diff --exit-code
+      - name: Check that a failed iOS packaging step keeps the previous framework
+        run: ./scripts/check-build-rust-ios-packaging.sh
       - name: Build iOS and Android Rust libraries with a custom Cargo target directory
         env:
           CARGO_TARGET_DIR: &mobile_target ${{ runner.temp }}/sotto mobile cargo target

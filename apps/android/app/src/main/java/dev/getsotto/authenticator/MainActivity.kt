@@ -128,15 +128,15 @@ class MainActivity : FragmentActivity() {
                             onClick = { useVaultMode(VaultKeyMode.BIOMETRIC_PER_OPERATION) },
                             enabled = !vaultAuthenticationPending,
                         ) {
-                            Text("Use per-operation biometric policy")
+                            Text(VaultKeyMode.BIOMETRIC_PER_OPERATION.usePolicyLabel)
                         }
                         Button(
                             onClick = { useVaultMode(VaultKeyMode.BIOMETRIC_OR_CREDENTIAL) },
                             enabled = !vaultAuthenticationPending,
                         ) {
-                            Text("Use biometric or device-credential policy")
+                            Text(VaultKeyMode.BIOMETRIC_OR_CREDENTIAL.usePolicyLabel)
                         }
-                        Text("Selected policy: ${vaultMode.name}")
+                        Text(vaultMode.selectedPolicyLabel)
                         Button(
                             onClick = { createVaultKey() },
                             enabled = !vaultEnvelopePresent && !vaultAuthenticationPending,
@@ -197,7 +197,7 @@ class MainActivity : FragmentActivity() {
         } else if (vaultEnvelopePresent && !vaultHasKey) {
             "The key is missing. The encrypted fixture is retained until you discard it."
         } else {
-            "Selected ${mode.name}."
+            mode.selectedPolicyMessage
         }
     }
 
