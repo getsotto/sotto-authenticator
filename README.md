@@ -88,6 +88,27 @@ the parser's own message, then confirms that the copy still passes with intact
 fixtures. That gives three quick results without running the other vector
 checks, and it never changes the committed fixtures.
 
+While changing the portable vault envelope format or its populated fixture, run
+only the portable vault vector check:
+
+```sh
+node --test scripts/check-portable-vault-vector.mjs
+```
+
+Run `node scripts/check-portable-vault-vector.mjs` instead to see the four lines it
+prints. It reads the synthetic populated vault in
+[`populated-vault.json`](crates/authenticator-bridge/src/portable_vault/fixtures/populated-vault.json)
+and uses only Node.js's built-in crypto, as a second implementation beside the Rust
+code. It decrypts the fixture's envelope and compares the plaintext, then seals
+the same plaintext from the fixture's fixed inputs and expects the same bytes. It
+checks that a substituted wrapping record unwraps to the same data key but fails
+payload authentication. Finally, it seals a plaintext of exactly the 1 MiB size
+limit and compares the envelope's SHA-256 digest with the published one. It reads
+the fixture without changing it. Run the full command above before sending a
+change that touches other fixtures or checks. The
+[format review](docs/engineering/portable-vault-format-review.md) explains the
+vector.
+
 ### Swift recovery fixture check
 
 A Swift check reads the same committed public fixtures through CryptoKit, as a
