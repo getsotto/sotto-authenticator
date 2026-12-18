@@ -1504,8 +1504,26 @@ and the app supports API 26 and later.
 [Android HPKE API](https://developer.android.com/reference/android/crypto/hpke/Hpke) ·
 [Android provider modes](https://developer.android.com/reference/android/crypto/hpke/HpkeSpi)
 
+List the connected devices with the SDK's `adb` and choose the serial from a
+line that ends in `device`. A line that ends in `offline` or `unauthorized`
+cannot run the probe. The device must run API 37 or later.
+
 ```sh
-ANDROID_HOME=/path/to/android/sdk ./scripts/check-recovery-android.sh <adb-serial>
+export ANDROID_HOME=/path/to/android/sdk
+"$ANDROID_HOME/platform-tools/adb" devices
+```
+
+An emulator is listed like this, and its serial is `emulator-5554`.
+
+```text
+List of devices attached
+emulator-5554	device
+```
+
+Pass that serial to the probe.
+
+```sh
+./scripts/check-recovery-android.sh emulator-5554
 ```
 
 The Android probe uses the API 37 SDK, Build Tools 37.0.0 and Java 17 or
