@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.CancellationException
@@ -39,18 +40,19 @@ internal fun DocumentSaveExperiment() {
     val resolver = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf(SAVE_SAMPLES.first()) }
+    // The completed result survives rotation. The in-progress message is shown from `busy` instead, because a
+    // rotation cancels the running save and a saved "checking" message would then never be replaced.
+    var result by rememberSaveable { mutableStateOf("") }
     val picker = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream"),
     ) { uri ->
         val sample = selected
         when {
-            uri == null -> status = "Save cancelled."
-            uri.scheme != ContentResolver.SCHEME_CONTENT -> status = "Unsupported document location."
+            uri == null -> result = "Save cancelled."
+            uri.scheme != ContentResolver.SCHEME_CONTENT -> result = "Unsupported document location."
             else -> scope.launch {
                 busy = true
-                status = "Writing and checking the document…"
                 try {
                     withContext(Dispatchers.IO) {
                         writeAndVerifyDocument(
@@ -59,15 +61,15 @@ internal fun DocumentSaveExperiment() {
                             reopenInput = { resolver.openInputStream(uri) },
                         )
                     }
-                    status = "Synthetic document saved and verified."
+                    result = "Synthetic document saved and verified."
                 } catch (_: IOException) {
-                    status = "Save failed. The selected document could not be verified."
+                    result = "Save failed. The selected document could not be verified."
                 } catch (_: SecurityException) {
-                    status = "Save failed. Access to the selected document was denied."
+                    result = "Save failed. Access to the selected document was denied."
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: RuntimeException) {
-                    status = "Save failed. The selected provider could not complete the request."
+                    result = "Save failed. The selected provider could not complete the request."
                 } finally {
                     busy = false
                 }
@@ -76,16 +78,20 @@ internal fun DocumentSaveExperiment() {
     }
     for (sample in SAVE_SAMPLES) {
         Button(enabled = !busy, onClick = {
-            status = ""
+            result = ""
             selected = sample
             try {
                 picker.launch(sample.fileName)
             } catch (_: ActivityNotFoundException) {
-                status = "Document picker unavailable."
+                result = "Document picker unavailable."
             }
         }) {
             Text(sample.label)
         }
     }
-    if (status.isNotEmpty()) Text(status)
+    if (busy) {
+        Text("Writing and checking the document…")
+    } else if (result.isNotEmpty()) {
+        Text(result)
+    }
 }
