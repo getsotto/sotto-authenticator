@@ -223,7 +223,6 @@ look for `Suite VerifiedDocumentTests passed` and
 The generic build above stays usable on its own, because it needs no simulator.
 
 Before installing, check that the emulator or device can run the app. The app
-Before installing, check that the emulator or device can run the app. The app
 needs Android 8.0 (API level 26) or later to run; that is `minSdk` in
 [`apps/android/app/build.gradle.kts`](apps/android/app/build.gradle.kts), which
 is separate from the SDK platform it is built against (`compileSdk`). It packages
