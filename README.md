@@ -61,16 +61,76 @@ For the portable vault counter tests and reviewer path, see issue
 
 ### Public Node.js vector checks
 
-From the repository root, run the four public vector checks with Node.js 24.
+From the repository root, run the public vector checks with Node.js 24.
 Node.js and the committed fixtures are the only requirements.
 
 ```sh
 node --test "scripts/check-*.mjs"
 ```
 
-The test runner lists each script and exits with status 0 when all four pass.
-If a check fails, it reports the failing script and exits with a nonzero status.
-CI runs the same scripts in the [Verify workflow](.github/workflows/verify.yml).
+The glob matches five scripts. Four are vector checks. The fifth,
+`check-recovery-sender-signature-errors.mjs`, tests the sender signature check's
+error messages. The test runner lists each script and exits with status 0 when
+all of them pass. If a check fails, it reports the failing script and exits with
+a nonzero status. CI runs the same scripts in the
+[Verify workflow](.github/workflows/verify.yml).
+
+While editing how the sender signature check reads its fixtures, run only the
+error message test:
+
+```sh
+node --test scripts/check-recovery-sender-signature-errors.mjs
+```
+
+It copies the check and its two fixtures into a temporary directory. It breaks
+each fixture in turn and expects the error to name the broken file and report
+the parser's own message, then confirms that the copy still passes with intact
+fixtures. That gives three quick results without running the other vector
+checks, and it never changes the committed fixtures.
+
+While changing the portable vault envelope format or its populated fixture, run
+only the portable vault vector check:
+
+```sh
+node --test scripts/check-portable-vault-vector.mjs
+```
+
+Run `node scripts/check-portable-vault-vector.mjs` instead to see the four lines it
+prints. It reads the synthetic populated vault in
+[`populated-vault.json`](crates/authenticator-bridge/src/portable_vault/fixtures/populated-vault.json)
+and uses only Node.js's built-in crypto, as a second implementation beside the Rust
+code. It decrypts the fixture's envelope and compares the plaintext, then seals
+the same plaintext from the fixture's fixed inputs and expects the same bytes. It
+checks that a substituted wrapping record unwraps to the same data key but fails
+payload authentication. Finally, it seals a plaintext of exactly the 1 MiB size
+limit and compares the envelope's SHA-256 digest with the published one. It reads
+the fixture without changing it. Run the full command above before sending a
+change that touches other fixtures or checks. The
+[format review](docs/engineering/portable-vault-format-review.md) explains the
+vector.
+
+### Swift recovery fixture check
+
+A Swift check reads the same committed public fixtures through CryptoKit, as a
+second reader of the recovery formats. From the repository root on macOS 14 or
+later with a Swift 6 toolchain, such as the one in Xcode 26.6 that CI uses, run:
+
+```sh
+swift -swift-version 6 scripts/check-recovery-recipient.swift
+```
+
+It uses only the public fixtures in `scripts/fixtures` and synthetic payloads
+generated while it runs, so it needs no secrets and changes no files. It prints
+one line for each result and exits with status 0 when all of them pass. If a
+fixture cannot be read or decoded, it writes the fixture's filename and the
+reason to standard error and exits with status 1.
+
+Swift writes a module cache while it compiles the script. If your environment
+does not let it write to the default location, add `-module-cache-path` with a
+directory you can write to.
+
+CI runs this check in the macOS job of the
+[Verify workflow](.github/workflows/verify.yml), so it does not run on Linux.
 
 ### Native and mobile builds
 
@@ -102,6 +162,90 @@ xcodebuild -project apps/ios/AuthenticatorSpike.xcodeproj \
 ./apps/android/gradlew -p apps/android assembleDebug
 ```
 
+To check how `./scripts/build-rust-ios.sh` handles a failed packaging step, run
+its regression check from the repository root. It needs Bash and Python 3, but no
+Rust targets or Xcode:
+
+```sh
+./scripts/check-build-rust-ios-packaging.sh
+```
+
+The check runs a copy of the build script in a scratch directory, with stand-ins
+for `rustup`, `cargo` and `xcodebuild`, so `build/ios` in your checkout is left
+alone. It confirms that a failed packaging step exits with an error, that it keeps
+a previous framework with its contents, and that on a fresh tree it leaves nothing
+at the published path. It also confirms that a successful retry replaces the old
+framework with one that has both the device and simulator slices. Because the
+tools are stand-ins, it does not show that the real framework is valid. Run the
+real `./scripts/build-rust-ios.sh` and the Xcode build above for that. The Verify
+workflow runs this check and the real `./scripts/build-rust-ios.sh`, but does not
+run the Xcode app build.
+
+To check the order of the steps in `./scripts/build-rust-android.sh`, run its
+regression check from the repository root. It needs only Bash, with no cargo-ndk,
+Rust targets, Android SDK or NDK:
+
+```sh
+./scripts/check-build-rust-android-prereqs.sh
+```
+
+The check runs the build script with stand-ins for `cargo` and `rustup`. It
+confirms that without cargo-ndk the script exits with an error and the install
+command, and never calls `rustup`, so no Rust targets are downloaded for a build
+that cannot run. With cargo-ndk it confirms that the script checks for it first,
+then adds both Android Rust targets and builds the `arm64-v8a` and `x86_64`
+libraries. Because the tools are stand-ins, it does not show that the libraries
+compile. Run the real `./scripts/build-rust-android.sh`, with cargo-ndk and the
+Android NDK installed, for that. The Verify workflow runs this check in its
+Android job and the real script in its mobile job.
+
+To run the iOS file-handling tests, first build the framework with
+`./scripts/build-rust-ios.sh` as above. Then pick an available simulator and
+copy its UDID from the parentheses after the device name:
+
+```sh
+xcrun simctl list devices available
+```
+
+From the repository root, run the focused test target with that UDID in place of
+`SIMULATOR_UDID`:
+
+```sh
+xcodebuild test -project apps/ios/AuthenticatorSpike.xcodeproj \
+  -scheme AuthenticatorSpike \
+  -destination 'platform=iOS Simulator,id=SIMULATOR_UDID' \
+  -only-testing:VerifiedDocumentTests
+```
+
+The `VerifiedDocumentTests` target holds both file-handling suites. In the output,
+look for `Suite VerifiedDocumentTests passed` and
+`Suite LocalVaultDirectoryTests passed`, followed by `** TEST SUCCEEDED **`.
+The generic build above stays usable on its own, because it needs no simulator.
+
+Before installing, check that the emulator or device can run the app. The app
+needs Android 8.0 (API level 26) or later to run; that is `minSdk` in
+[`apps/android/app/build.gradle.kts`](apps/android/app/build.gradle.kts), which
+is separate from the SDK platform it is built against (`compileSdk`). It packages
+native libraries for `arm64-v8a` and `x86_64` only. With one emulator or device
+connected:
+
+```sh
+adb shell getprop ro.build.version.sdk
+adb shell getprop ro.product.cpu.abilist
+```
+
+The first number must be 26 or higher, and the comma-separated list must include
+`arm64-v8a` or `x86_64`. For example, an API 35 x86_64 emulator might print
+(illustrative output):
+
+```text
+35
+x86_64,x86
+```
+
+That emulator can run the app. An `x86`-only or `armeabi-v7a`-only image cannot,
+whatever its API level.
+
 From the repository root, with a connected emulator or device (`adb devices` shows it as
 `device`), install and launch the debug APK that `assembleDebug` writes under
 `apps/android/`:
@@ -111,11 +255,53 @@ adb install -r apps/android/app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n dev.getsotto.authenticator/.MainActivity
 ```
 
+To launch the iOS app on a simulator, build it with a derived data path so the
+app bundle is easy to find. This is the generic build above with one extra
+option, and it needs the framework from `./scripts/build-rust-ios.sh`:
+
+```sh
+xcodebuild -project apps/ios/AuthenticatorSpike.xcodeproj \
+  -scheme AuthenticatorSpike \
+  -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath build/ios-simulator \
+  ARCHS=arm64 build
+```
+
+List the available simulators and copy the UDID of one from the parentheses after
+its name. Choose an iPhone or iPad under an iOS 17.0 or later heading. The list
+also shows watchOS, tvOS and visionOS simulators, which cannot run the app. Then,
+from the repository root and with that UDID in place of `SIMULATOR_UDID`, boot it
+if needed and wait until it has finished booting, install the app and launch it:
+
+```sh
+xcrun simctl list devices available
+xcrun simctl bootstatus SIMULATOR_UDID -b
+xcrun simctl install SIMULATOR_UDID \
+  build/ios-simulator/Build/Products/Debug-iphonesimulator/SottoAuthenticatorSpike.app
+xcrun simctl launch SIMULATOR_UDID dev.getsotto.authenticator.spike
+```
+
+`bootstatus -b` does nothing when the simulator is already booted. The commands run
+without a window, so open the Simulator app to see the screen. The generic build
+above stays usable on its own, because it needs no derived data path.
+
 To try document saving on Android or iOS, tap **Save synthetic test document**
-and choose a destination in the system picker. The app exports a fixed test
-string and reopens the saved document. It reports success once the length and SHA-256
+and choose a destination in the system picker. The app exports a synthetic test
+document and reopens the saved document. It reports success once the length and SHA-256
 digest match. This checks the bytes available from the provider at that moment.
 Cloud upload and recovery on another device require separate verification.
+
+On iOS, choose the sample before you tap the button. The segmented control above
+it offers **Short (43 bytes)**, which is selected by default and saves as
+`sotto-test-document.bin`, and **Large (16,385 bytes)**, which saves as
+`sotto-test-document-large.bin`. The large sample cycles through byte values 0 to
+255. It is more than 8,192 bytes, so verifying the saved file takes several reads,
+which is useful when trying a Files provider that returns data in smaller pieces.
+The control is disabled while the picker is open or the check is running, and each
+save is verified against the sample that was chosen for it.
+
+Android has no sample control. It always saves the 43-byte test string as
+`sotto-test-document.bin`.
 
 Open **Preview recovery phrase protection** on either platform to reveal and
 hide sample words. Android blocks capture of the preview and hides the words
@@ -139,16 +325,83 @@ which data it can omit. A physical backup and restore still needs verification.
 Run `./scripts/check-bindings-custom-target.sh` to smoke-test the Swift bridge
 with a fresh Cargo target directory outside the checkout.
 
+To check only how that script reports a missing smoke binary, run its test from
+the repository root. It runs on any machine with Bash and Git, with no Xcode or
+Rust build:
+
+```sh
+./scripts/test-check-bindings-custom-target.sh
+```
+
+The test replaces the smoke helper with a stub and covers three cases for the
+`swift-bridge-smoke` binary in the temporary target directory. It expects a
+failure that names the expected path when the binary is missing, the same
+failure when the file exists without execute permission, and success when it is
+executable. It never compiles or runs Swift, so it does not replace the full
+check above. Run the full check after changing the smoke helper, binding
+generation, the Swift smoke source or how the Cargo target directory is chosen.
+The Verify workflow runs both.
+
+To check how `./scripts/smoke-swift-bridge.sh` finds its Cargo target directory,
+run its test from the repository root. It needs Bash and Python 3, but no Xcode,
+Rust build or Swift compiler:
+
+```sh
+./scripts/test-smoke-swift-bridge-metadata.sh
+```
+
+The test copies the script into a scratch tree and replaces `cargo`, the binding
+generator and `swiftc` with stand-ins. It covers two cases. A failing
+`cargo metadata` must stop the script with Cargo's diagnostic and exit status,
+without a Python traceback or a binding generation run. A target directory
+whose path contains a space must still build and run the smoke binary. It never
+compiles or runs real Swift, so it does not replace the full smoke check. Run the
+full check after changing the smoke helper, binding generation or the Swift smoke
+source. The Verify workflow runs this test too.
+
 Generated bindings are committed for review and reproducible native builds. Regenerate them only through the script. Native libraries and build outputs are generated locally and are not committed.
 
 The Verify workflow runs the Rust suite, formatting and lint checks, and the
 public Node.js vectors on pull requests and pushes to `main`. Its macOS job
-also checks that bindings regenerate without a diff and inspects both iOS
-slices and both Android ABIs for fixture code and unexpected bridge symbols.
+runs the Swift bridge smoke test from a temporary Cargo target directory with
+spaces and checks that regenerating bindings leaves tracked files unchanged.
+It also builds both iOS slices and both Android ABIs with the committed Cargo
+lockfile, inspects them for fixture code and unexpected bridge symbols, and
+checks that all tracked files, including `Cargo.lock`, remain unchanged.
+
+To reproduce the public vector checks locally, use Node.js 24 to match CI.
+Include the Node.js and OpenSSL versions when reporting a failure, since
+OpenSSL versions can report the same rejected payload differently.
+
+```sh
+node -p '"Node.js " + process.version + " / OpenSSL " + process.versions.openssl'
+node --test "scripts/check-*.mjs"
+```
+
+The Android JVM job logs the active Java runtime before running Gradle checks.
+When reporting a difference between local and CI results, include the output
+of `java -version` from your local shell and `./apps/android/gradlew --version`
+for the JVM used by the Gradle wrapper.
 
 The Android job also runs `./scripts/check-android-maven-mirror.sh`, which reads
 the resolved repository URLs and fails if an empty or blank
 `SOTTO_MAVEN_CENTRAL_MIRROR` does not fall back to Maven Central.
+
+To check that script's argument handling without Gradle, run its test from the
+repository root:
+
+```sh
+./scripts/test-check-android-maven-mirror.sh
+```
+
+The test copies the script next to a stub Gradle wrapper, so it needs no JDK or
+Android SDK. It confirms that `--help` and `-h` print usage and that an unknown
+argument fails, both before Gradle starts, and that running without arguments
+still makes the four Gradle calls. It cannot show that Gradle resolves the right
+repositories. For that, run the real
+[mirror check](scripts/check-android-maven-mirror.sh) after changing
+`apps/android/settings.gradle.kts` or the mirror setting. The Verify workflow runs
+both.
 
 The Rust dependency audit checks `Cargo.lock` against RustSec on pull requests,
 pushes to `main` and once a week. Known vulnerabilities fail the check.

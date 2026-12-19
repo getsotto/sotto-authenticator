@@ -25,6 +25,10 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Report host Rust toolchain
+        run: |
+          rustc --version
+          cargo --version
       - name: Check Rust formatting and lints
         run: |
           cargo fmt --all -- --check
@@ -32,9 +36,19 @@ jobs:
       - name: Run the Rust suite
         run: cargo test --workspace --locked
       - name: Run the public Node.js vector checks
-        run: node --test "scripts/check-*.mjs"
+        run: |
+          node -p '"Node.js " + process.version + " / OpenSSL " + process.versions.openssl'
+          node --test "scripts/check-*.mjs"
       - name: Check Android build toolchain selection
         run: ./scripts/check-build-rust-android-toolchain.sh
+      - name: Test the Swift bridge smoke binary diagnostics
+        run: ./scripts/test-check-bindings-custom-target.sh
+      - name: Test the Swift smoke target directory lookup
+        run: ./scripts/test-smoke-swift-bridge-metadata.sh
+      - name: Test the iOS relaunch check diagnostics
+        run: python3 scripts/test-check-ios-revocation-relaunch.py
+      - name: Test the Android Maven mirror check arguments
+        run: ./scripts/test-check-android-maven-mirror.sh
 
   android-unit-tests:
     name: Android JVM unit tests
@@ -51,8 +65,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+      - name: Report Android Java runtime
+        run: java -version
       - name: Check the Maven Central mirror setting
         run: ./scripts/check-android-maven-mirror.sh
+      - name: Check that the Android build script looks for cargo-ndk first
+        run: ./scripts/check-build-rust-android-prereqs.sh
       - name: Install Android SDK platform
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
@@ -89,13 +107,20 @@ jobs:
     timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      MOBILE_NDK_VERSION: "27.1.12297006"
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+      - name: Report mobile build toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+          rustc --version
+          cargo --version
       - name: Install Android build tools
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.1.12297006"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$MOBILE_NDK_VERSION"
           cargo install cargo-ndk --version 4.1.2 --locked
       - name: Check required binding files exist
         run: |
@@ -112,15 +137,23 @@ jobs:
             fi
           done
           exit "$missing"
-      - name: Regenerate and compare bindings
+      - name: Check generated bindings and run the Swift bridge smoke test
         run: |
-          ./scripts/generate-bindings.sh
+          ./scripts/check-bindings-custom-target.sh
           git diff --exit-code
-      - name: Build iOS and Android Rust libraries
+      - name: Check that a failed iOS packaging step keeps the previous framework
+        run: ./scripts/check-build-rust-ios-packaging.sh
+      - name: Build iOS and Android Rust libraries with a custom Cargo target directory
+        env:
+          CARGO_TARGET_DIR: &mobile_target ${{ runner.temp }}/sotto mobile cargo target
         run: |
           ./scripts/build-rust-ios.sh
-          ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.1.12297006" ./scripts/build-rust-android.sh
+          ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$MOBILE_NDK_VERSION" ./scripts/build-rust-android.sh
       - name: Check release symbols and dependencies
+        env:
+          CARGO_TARGET_DIR: *mobile_target
         run: ./scripts/check-portable-vault-release.sh
       - name: Swift Recovery Check
         run: swift -swift-version 6 scripts/check-recovery-recipient.swift
+      - name: Check that mobile release verification preserves tracked files
+        run: git diff --exit-code HEAD

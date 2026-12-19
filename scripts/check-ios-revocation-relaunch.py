@@ -40,9 +40,17 @@ def run_phase(test_run, destination, test):
         cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
     )
     observations = set(PROCESS_MARKER.findall(result.stdout))
-    if result.returncode or len(observations) != 1:
+    if result.returncode:
         print(result.stdout)
-        raise SystemExit(f"{test} did not pass with one observed app process.")
+        raise SystemExit(f"{test} failed: xcodebuild exited with status {result.returncode}.")
+    if not observations:
+        print(result.stdout)
+        raise SystemExit(f"{test} passed in xcodebuild but no app process marker was found.")
+    if len(observations) > 1:
+        print(result.stdout)
+        raise SystemExit(
+            f"{test} passed in xcodebuild but reported {len(observations)} distinct app process observations."
+        )
     observed_test, pid = observations.pop()
     if observed_test != test:
         raise SystemExit(f"Expected {test} but ran {observed_test}.")
@@ -57,12 +65,17 @@ def main():
         "--restart-simulator", action="store_true",
         help="shut down the simulator and wait for it to boot before reading Keychain",
     )
+    parser.add_argument(
+        "--device-type", default="iPhone 17",
+        help="simulator model to create, from supportedDeviceTypes in xcrun simctl list runtimes -j"
+             " (default: %(default)s)",
+    )
     args = parser.parse_args()
     if not (REPO / "build/ios/AuthenticatorCore.xcframework").is_dir():
         parser.error("Build AuthenticatorCore first with scripts/build-rust-ios.sh.")
 
     device = subprocess.check_output(
-        ["xcrun", "simctl", "create", "Sotto Revocation Relaunch Test", "iPhone 17", args.runtime],
+        ["xcrun", "simctl", "create", "Sotto Revocation Relaunch Test", args.device_type, args.runtime],
         text=True,
     ).strip()
     destination = f"platform=iOS Simulator,id={device}"

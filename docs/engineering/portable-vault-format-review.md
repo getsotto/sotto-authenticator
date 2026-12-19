@@ -5,6 +5,13 @@ devices using a file and a recovery phrase. The evidence below comes from
 synthetic fixtures. The export format is provisional pending independent
 cryptographic and platform review. [ADR 0005](../decisions/0005-portable-encrypted-vault-export.md)
 
+Go straight to what you want to do:
+
+- Run the host Rust check: [Shared Rust reader](#shared-rust-reader)
+- Run the iOS simulator check: [Checkpoint readback after an iOS app relaunch](#checkpoint-readback-after-an-ios-app-relaunch)
+- Run the Android instrumentation check: [Android Keystore recipient probe](#android-keystore-recipient-probe)
+- Review the open questions: [Questions for independent review](#questions-for-independent-review)
+
 ## Evidence available
 
 - **JSON acceptance.** The shared [payload cases](../../crates/authenticator-bridge/src/portable_vault/fixtures/payload-json-cases.json)
@@ -580,6 +587,28 @@ identifier to the runner.
 xcrun simctl list runtimes
 python3 scripts/check-ios-revocation-relaunch.py com.apple.CoreSimulator.SimRuntime.iOS-27-2
 ```
+
+The runner creates an iPhone 17 by default. If your runtime doesn't support
+that model, pick one listed under its `supportedDeviceTypes` in
+`xcrun simctl list runtimes -j` and pass its name:
+
+```sh
+python3 scripts/check-ios-revocation-relaunch.py \
+  com.apple.CoreSimulator.SimRuntime.iOS-27-2 --device-type "iPhone 16"
+```
+
+When changing only the runner's failure messages, you can also run its
+[Python tests](../../scripts/test-check-ios-revocation-relaunch.py) from the
+repository root without Xcode or a simulator:
+
+```sh
+python3 scripts/test-check-ios-revocation-relaunch.py
+```
+
+These tests mock the Xcode output to check the runner's diagnostics. They do not
+replace the simulator check above, which is the only one that confirms
+checkpoint readback in a second app process. The Verify workflow runs the same
+Python tests.
 
 ### Checkpoint readback after a simulator restart
 
@@ -1475,8 +1504,26 @@ and the app supports API 26 and later.
 [Android HPKE API](https://developer.android.com/reference/android/crypto/hpke/Hpke) ·
 [Android provider modes](https://developer.android.com/reference/android/crypto/hpke/HpkeSpi)
 
+List the connected devices with the SDK's `adb` and choose the serial from a
+line that ends in `device`. A line that ends in `offline` or `unauthorized`
+cannot run the probe. The device must run API 37 or later.
+
 ```sh
-ANDROID_HOME=/path/to/android/sdk ./scripts/check-recovery-android.sh <adb-serial>
+export ANDROID_HOME=/path/to/android/sdk
+"$ANDROID_HOME/platform-tools/adb" devices
+```
+
+An emulator is listed like this, and its serial is `emulator-5554`.
+
+```text
+List of devices attached
+emulator-5554	device
+```
+
+Pass that serial to the probe.
+
+```sh
+./scripts/check-recovery-android.sh emulator-5554
 ```
 
 The Android probe uses the API 37 SDK, Build Tools 37.0.0 and Java 17 or
