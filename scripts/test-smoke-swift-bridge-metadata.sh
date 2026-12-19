@@ -23,7 +23,7 @@ cat > "$scratch_dir/bin/cargo" <<'STUB'
 #!/usr/bin/env bash
 if [[ "$STUB_CARGO_MODE" == fail ]]; then
   echo "error: could not load Cargo configuration" >&2
-  exit 101
+  exit "${STUB_CARGO_STATUS:-101}"
 fi
 printf '{"target_directory": "%s"}\n' "$STUB_TARGET_DIR"
 STUB
@@ -45,7 +45,8 @@ status=0
 
 run_smoke() {
   : > "$generator_calls"
-  if GENERATOR_CALLS="$generator_calls" STUB_CARGO_MODE="$1" STUB_TARGET_DIR="$scratch_dir/cargo target" \
+  if GENERATOR_CALLS="$generator_calls" STUB_CARGO_MODE="$1" STUB_CARGO_STATUS="${STUB_CARGO_STATUS:-101}" \
+    STUB_TARGET_DIR="$scratch_dir/cargo target" \
     PATH="$scratch_dir/bin:$PATH" bash "$tree/scripts/smoke-swift-bridge.sh" >"$stdout_file" 2>"$stderr_file"; then
     status=0
   else
@@ -65,6 +66,10 @@ grep -Fq 'error: could not load Cargo configuration' "$stderr_file" || fail "Car
 ! grep -Fq 'Traceback' "$stderr_file" || fail "a Python traceback was printed"
 [[ ! -s "$generator_calls" ]] || fail "the binding generator ran after the lookup failed"
 printf 'PASS: a failed lookup shows Cargo'"'"'s diagnostic and exit status without a traceback\n'
+
+# Check another exit code so a hard-coded 101 cannot pass as status propagation.
+STUB_CARGO_STATUS=42 run_smoke fail
+[[ "$status" -eq 42 ]] || fail "expected Cargo's status 42, got $status"
 
 run_smoke ok
 [[ "$status" -eq 0 ]] || fail "a successful lookup exited $status"
