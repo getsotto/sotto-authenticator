@@ -1,3 +1,4 @@
-# Shell launchers fail with a carriage-return interpreter name when checked out with CRLF endings.
+# Launchers that are run directly by a Unix shell must keep LF endings even when
+# a contributor's Git checks out with core.autocrlf=true (CRLF breaks the shebang).
 scripts/*.sh text eol=lf
 apps/android/gradlew text eol=lf
