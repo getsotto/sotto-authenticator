@@ -47,6 +47,8 @@ jobs:
         run: python3 scripts/test-check-ios-revocation-relaunch.py
       - name: Test the Android Maven mirror check arguments
         run: ./scripts/test-check-android-maven-mirror.sh
+      - name: Test the Android recovery probe diagnostics
+        run: bash scripts/test-check-recovery-android.sh
 
   android-unit-tests:
     name: Android JVM unit tests
