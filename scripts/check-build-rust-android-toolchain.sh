@@ -27,6 +27,12 @@ mkdir -p "$standalone_bin" "$toolchain_bin" "$stub_bin"
 # Standalone cargo that must not run the NDK build.
 cat >"$standalone_bin/cargo" <<'INNER'
 #!/usr/bin/env bash
+# The build script's cargo-ndk presence check is not the NDK build: answer it so the
+# check reaches the toolchain selection, without needing cargo-ndk on this machine.
+if [ "$1" = "ndk" ] && [ "$2" = "--version" ]; then
+  echo "cargo-ndk 4.1.2"
+  exit 0
+fi
 echo "FAIL: standalone cargo ran: cargo $*" >&2
 exit 1
 INNER
