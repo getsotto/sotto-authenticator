@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.CancellationException
@@ -20,58 +19,73 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
+private class SaveSample(val fileName: String, val bytes: ByteArray, val label: String)
+
+private val SAVE_SAMPLES = listOf(
+    SaveSample(
+        fileName = "sotto-test-document.bin",
+        bytes = "Sotto Authenticator synthetic save fixture\n".encodeToByteArray(),
+        label = "Save synthetic test document",
+    ),
+    SaveSample(
+        fileName = "sotto-test-document-16385.bin",
+        bytes = ByteArray(16_385) { it.toByte() },
+        label = "Save 16,385-byte test document",
+    ),
+)
+
 @Composable
 internal fun DocumentSaveExperiment() {
     val resolver = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
-    // The completed result survives rotation. The in-progress message is shown from `busy` instead, because a
-    // rotation cancels the running save and a saved "checking" message would then never be replaced.
-    var result by rememberSaveable { mutableStateOf("") }
+    var status by remember { mutableStateOf("") }
+    var selected by remember { mutableStateOf(SAVE_SAMPLES.first()) }
     val picker = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream"),
     ) { uri ->
+        val sample = selected
         when {
-            uri == null -> result = "Save cancelled."
-            uri.scheme != ContentResolver.SCHEME_CONTENT -> result = "Unsupported document location."
+            uri == null -> status = "Save cancelled."
+            uri.scheme != ContentResolver.SCHEME_CONTENT -> status = "Unsupported document location."
             else -> scope.launch {
                 busy = true
+                status = "Writing and checking the document…"
                 try {
                     withContext(Dispatchers.IO) {
                         writeAndVerifyDocument(
-                            bytes = "Sotto Authenticator synthetic save fixture\n".encodeToByteArray(),
+                            bytes = sample.bytes,
                             openOutput = { resolver.openOutputStream(uri, "wt") },
                             reopenInput = { resolver.openInputStream(uri) },
                         )
                     }
-                    result = "Synthetic document saved and verified."
+                    status = "Synthetic document saved and verified."
                 } catch (_: IOException) {
-                    result = "Save failed. The selected document could not be verified."
+                    status = "Save failed. The selected document could not be verified."
                 } catch (_: SecurityException) {
-                    result = "Save failed. Access to the selected document was denied."
+                    status = "Save failed. Access to the selected document was denied."
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: RuntimeException) {
-                    result = "Save failed. The selected provider could not complete the request."
+                    status = "Save failed. The selected provider could not complete the request."
                 } finally {
                     busy = false
                 }
             }
         }
     }
-    Button(enabled = !busy, onClick = {
-        result = ""
-        try {
-            picker.launch("sotto-test-document.bin")
-        } catch (_: ActivityNotFoundException) {
-            result = "Document picker unavailable."
+    for (sample in SAVE_SAMPLES) {
+        Button(enabled = !busy, onClick = {
+            status = ""
+            selected = sample
+            try {
+                picker.launch(sample.fileName)
+            } catch (_: ActivityNotFoundException) {
+                status = "Document picker unavailable."
+            }
+        }) {
+            Text(sample.label)
         }
-    }) {
-        Text("Save synthetic test document")
     }
-    if (busy) {
-        Text("Writing and checking the document…")
-    } else if (result.isNotEmpty()) {
-        Text(result)
-    }
+    if (status.isNotEmpty()) Text(status)
 }
