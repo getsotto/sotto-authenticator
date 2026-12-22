@@ -39,6 +39,8 @@ jobs:
         run: |
           node -p '"Node.js " + process.version + " / OpenSSL " + process.versions.openssl'
           node --test "scripts/check-*.mjs"
+      - name: Check Android document save samples
+        run: python3 scripts/check-android-document-save-samples.py
       - name: Test the Swift bridge smoke binary diagnostics
         run: ./scripts/test-check-bindings-custom-target.sh
       - name: Test the Swift smoke target directory lookup
