@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks the call order of scripts/build-rust-android.sh with stand-ins for cargo and rustup (#173):
 #   - without cargo-ndk it exits 1 with the install command and never calls rustup;
-#   - with cargo-ndk it adds both Rust targets and builds arm64-v8a and x86_64.
+#   - with cargo-ndk it adds both Rust targets for the repository toolchain, resolves
+#     that toolchain's cargo, and builds arm64-v8a and x86_64.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -53,8 +54,11 @@ grep -qF 'cargo install cargo-ndk --version 4.1.2 --locked' "$scratch_dir/stderr
 
 # With cargo-ndk: check first, then both targets, then both ABIs.
 run_build 1 || fail "expected exit status 0 with cargo-ndk"
+toolchain="$(sed -n -E "s/^[[:space:]]*channel[[:space:]]*=[[:space:]]*[\"']([^\"']+)[\"'].*/\1/p" rust-toolchain.toml)"
+[ -n "$toolchain" ] || fail "could not read the toolchain channel from rust-toolchain.toml"
 expected="cargo ndk --version
-rustup target add aarch64-linux-android x86_64-linux-android
+rustup target add --toolchain $toolchain aarch64-linux-android x86_64-linux-android
+rustup which --toolchain $toolchain cargo
 cargo ndk -t arm64-v8a -t x86_64 -o apps/android/app/src/main/jniLibs build --locked -p authenticator-bridge --release"
 [ "$(cat "$log")" = "$expected" ] || fail "unexpected calls with cargo-ndk"
 
