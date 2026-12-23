@@ -257,7 +257,9 @@ adb shell am start -n dev.getsotto.authenticator/.MainActivity
 
 To launch the iOS app on a simulator, build it with a derived data path so the
 app bundle is easy to find. This is the generic build above with one extra
-option, and it needs the framework from `./scripts/build-rust-ios.sh`:
+option, and it needs the framework from `./scripts/build-rust-ios.sh`. The app
+is built for `arm64` only, so this simulator launch requires an Apple silicon
+Mac; Intel Macs need an x86_64 simulator framework and build path:
 
 ```sh
 xcodebuild -project apps/ios/AuthenticatorSpike.xcodeproj \
