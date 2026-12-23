@@ -109,6 +109,25 @@ change that touches other fixtures or checks. The
 [format review](docs/engineering/portable-vault-format-review.md) explains the
 vector.
 
+While editing the source replacement fixture or how it is verified, run only that
+check:
+
+```sh
+node --test scripts/check-recovery-source-replacement-authorisation.mjs
+```
+
+Run `node scripts/check-recovery-source-replacement-authorisation.mjs` instead to
+see its one line of output. It reads
+[`recovery-source-replacement-authorisation.json`](scripts/fixtures/recovery-source-replacement-authorisation.json),
+a synthetic authorisation to replace a recovery source key. The fixture holds an
+Ed25519 authority public key, a database identity, the previous generation, the
+previous and replacement thumbprints and the signed message. The check verifies the
+signature over those fields. It then expects verification to fail when the database
+identity, the generation, the previous thumbprint or the replacement thumbprint is
+changed. It reads the fixture without changing it. The
+[Swift recovery fixture check](#swift-recovery-fixture-check) verifies the same
+fixture. Run the full command above for changes that affect more than this fixture.
+
 ### Swift recovery fixture check
 
 A Swift check reads the same committed public fixtures through CryptoKit, as a
@@ -364,6 +383,20 @@ full check after changing the smoke helper, binding generation or the Swift smok
 source. The Verify workflow runs this test too.
 
 Generated bindings are committed for review and reproducible native builds. Regenerate them only through the script. Native libraries and build outputs are generated locally and are not committed.
+
+To see what the generator does before running it, ask for its help:
+
+```sh
+./scripts/generate-bindings.sh --help
+```
+
+The help text says that the script builds the bridge library with Cargo and then
+regenerates both sets of committed bindings from it, overwriting them. It lists the
+two output locations, `apps/ios/Authenticator/Generated/` for Swift and
+`apps/android/app/src/main/java/dev/getsotto/authenticator/` for Kotlin. The help
+command exits with status 0 before Cargo starts, so it builds nothing and
+overwrites nothing. The script accepts no other option, and any other argument
+prints the usage to standard error and exits with status 2.
 
 The Verify workflow runs the Rust suite, formatting and lint checks, and the
 public Node.js vectors on pull requests and pushes to `main`. Its macOS job
