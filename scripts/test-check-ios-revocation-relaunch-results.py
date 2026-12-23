@@ -61,8 +61,9 @@ def run_main(runner, root, fake, argv):
          mock.patch.object(runner.subprocess, "check_output", return_value=DEVICE + "\n"), \
          mock.patch.object(runner.subprocess, "run", side_effect=fake.run), \
          mock.patch("sys.argv", argv), \
-         mock.patch("builtins.print"):
-        return _expect_exit(runner)
+         mock.patch("builtins.print") as printer:
+        exit_ = _expect_exit(runner)
+    return exit_, printer
 
 
 def _expect_exit(runner):
@@ -86,7 +87,7 @@ class RevocationRelaunchResultTests(unittest.TestCase):
         fake = FakeXcode()
         argv = ["check-ios-revocation-relaunch.py", "runtime-id", "--result-dir", str(out)]
 
-        exit_ = run_main(self.runner, self.root, fake, argv)
+        exit_, printer = run_main(self.runner, self.root, fake, argv)
 
         for test in (WRITER, READER):
             bundle = out / f"{test}.xcresult"
@@ -94,12 +95,15 @@ class RevocationRelaunchResultTests(unittest.TestCase):
         self.assertIsInstance(exit_.code, str)
         self.assertIn("failed: xcodebuild exited with status 1.", exit_.code)
         self.assertIn(["delete", DEVICE], fake.simctl)
+        printed = [call.args[0] for call in printer.call_args_list if call.args]
+        writer_bundle = out.resolve() / f"{WRITER}.xcresult"
+        self.assertIn(f"Result bundle for {WRITER}: {writer_bundle}", printed)
 
     def test_default_run_removes_bundles_and_simulator(self):
         fake = FakeXcode()
         argv = ["check-ios-revocation-relaunch.py", "runtime-id"]
 
-        exit_ = run_main(self.runner, self.root, fake, argv)
+        exit_, _ = run_main(self.runner, self.root, fake, argv)
 
         self.assertIsInstance(exit_.code, str)
         self.assertIn("failed: xcodebuild exited with status 1.", exit_.code)
