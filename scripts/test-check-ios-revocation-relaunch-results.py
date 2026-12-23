@@ -95,9 +95,12 @@ class RevocationRelaunchResultTests(unittest.TestCase):
         self.assertIsInstance(exit_.code, str)
         self.assertIn("failed: xcodebuild exited with status 1.", exit_.code)
         self.assertIn(["delete", DEVICE], fake.simctl)
+        self.assertTrue(exit_.code.startswith(f"{READER} failed:"), exit_.code)
         printed = [call.args[0] for call in printer.call_args_list if call.args]
         writer_bundle = out.resolve() / f"{WRITER}.xcresult"
+        reader_bundle = out.resolve() / f"{READER}.xcresult"
         self.assertIn(f"Result bundle for {WRITER}: {writer_bundle}", printed)
+        self.assertIn(f"Result bundle for {READER}: {reader_bundle}", printed)
 
     def test_default_run_removes_bundles_and_simulator(self):
         fake = FakeXcode()
