@@ -12,6 +12,20 @@ export PATH="$toolchain_bin:$PATH"
 
 ios_device="aarch64-apple-ios"
 ios_simulator="aarch64-apple-ios-sim"
+
+# Use the checkout's rustup-selected toolchain for cargo and rustc, even when
+# a standalone cargo comes first on PATH.
+cargo_path="$(rustup which cargo)" || {
+  echo "error: rustup could not locate cargo for the selected toolchain" >&2
+  exit 1
+}
+if [ -z "$cargo_path" ]; then
+  echo "error: rustup could not locate cargo for the selected toolchain" >&2
+  exit 1
+fi
+toolchain_bin="$(dirname "$cargo_path")"
+export PATH="$toolchain_bin:$PATH"
+
 rustup target add "$ios_device" "$ios_simulator"
 cargo build --locked -p authenticator-bridge --release --target "$ios_device"
 cargo build --locked -p authenticator-bridge --release --target "$ios_simulator"
