@@ -7,9 +7,6 @@ cd "$repo_root"
 # Run Cargo and rustc from the toolchain this checkout selects. rustup installs the iOS targets into
 # that toolchain, so a different Cargo earlier on PATH, such as Homebrew's standalone one, would
 # build without them and fail to find the standard library.
-toolchain_bin="$(dirname "$(rustup which cargo)")"
-export PATH="$toolchain_bin:$PATH"
-
 ios_device="aarch64-apple-ios"
 ios_simulator="aarch64-apple-ios-sim"
 
