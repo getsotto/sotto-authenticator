@@ -129,6 +129,17 @@ Swift writes a module cache while it compiles the script. If your environment
 does not let it write to the default location, add `-module-cache-path` with a
 directory you can write to.
 
+To run the recovery sender signature check independently:
+
+```bash
+node --test scripts/check-recovery-sender-signature.mjs
+```
+
+Use this check when validating recovery sender signature
+handling independently of the parser error checks or the
+full Node fixture suite.
+
+
 CI runs this check in the macOS job of the
 [Verify workflow](.github/workflows/verify.yml), so it does not run on Linux.
 
