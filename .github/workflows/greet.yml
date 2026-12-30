@@ -1,0 +1,48 @@
+name: Greet first-time contributors
+
+on:
+  # pull_request_target, not pull_request: fork PRs get a read-only token under
+  # pull_request, so posting the greeting would 403. Safe: this job only posts a
+  # comment and never checks out or runs PR code. The script comes from a pinned
+  # getsotto/sotto commit, and the message reaches it as data through env.
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  greet:
+    name: Greet first-time contributors
+    runs-on: ubuntu-latest
+    steps:
+      # The greeting logic and its tests live in getsotto/sotto. To pick up a fix
+      # made there, move ref to the commit that contains it.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: getsotto/sotto
+          ref: a3fac819640925fdda6b79e56f4834f2c963f19e
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          PR_MESSAGE: |
+            Thanks for your first pull request to Sotto Authenticator, and welcome.
+
+            A few things that trip up newcomers:
+
+            - For Rust changes, please run `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings` and `cargo test --workspace --locked` before pushing. These don't need Xcode or the Android SDK.
+            - If you change the recovery or portable vault formats, their fixtures or the Node.js checks, also run `node --test "scripts/check-*.mjs"` with Node.js 24.
+            - Use synthetic data in tests, fixtures and screenshots. Never include a real authenticator seed, recovery phrase or key.
+
+            The iOS and Android build steps are in the README under [Local development](https://github.com/getsotto/sotto-authenticator/blob/main/README.md#local-development). A maintainer will review shortly.
+        with:
+          script: |
+            const greet = require(process.env.GITHUB_WORKSPACE + "/.github/scripts/greet-first-contribution.js");
+            await greet.run({
+              github,
+              context,
+              core,
+              prMessage: process.env.PR_MESSAGE,
+            });
