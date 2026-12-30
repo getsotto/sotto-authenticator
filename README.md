@@ -23,6 +23,22 @@ other portable-vault tests. From the repository root:
 cargo test -p authenticator-bridge --locked portable_vault
 ```
 
+To see the test names before choosing one, list them without running them:
+
+```sh
+cargo test -p authenticator-bridge --locked portable_vault -- --list
+```
+
+Each listed name ends in `: test`. To run one test on its own, pass its full
+name without that suffix and add `--exact`. For example:
+
+```sh
+cargo test -p authenticator-bridge --locked portable_vault::durability::preview_uses_counter_committed_during_file_read -- --exact
+```
+
+The portable vault tests are library unit tests. Cargo also checks the
+`recovery_hpke` integration tests, which report no matches for these filters.
+
 Production use still needs ADR 0005’s
 [review and interoperability gates](docs/decisions/0005-portable-encrypted-vault-export.md#decisions-requested).
 
