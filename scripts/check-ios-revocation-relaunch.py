@@ -29,16 +29,21 @@ def configure_test_run(products):
     return relaunch_run
 
 
-def run_phase(test_run, destination, test):
+def run_phase(test_run, destination, test, result_dir=None):
+    # Without result_dir the bundle lives in the temporary build directory and is removed with it.
+    bundle = (result_dir or test_run.parent) / f"{test}.xcresult"
     result = subprocess.run(
         [
             "xcodebuild", "test-without-building", "-xctestrun", str(test_run),
             "-destination", destination, "-parallel-testing-enabled", "NO",
-            "-resultBundlePath", str(test_run.parent / f"{test}.xcresult"),
+            "-resultBundlePath", str(bundle),
             f"-only-testing:VaultKeyTests/RecoverySenderSecurityTests/{test}()",
         ],
         cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
     )
+    if result_dir is not None:
+        # Print the bundle path before any status or observation check can exit.
+        print(f"Result bundle for {test}: {bundle}", flush=True)
     observations = set(PROCESS_MARKER.findall(result.stdout))
     if result.returncode:
         print(result.stdout)
@@ -66,6 +71,10 @@ def main():
         help="shut down the simulator and wait for it to boot before reading Keychain",
     )
     parser.add_argument(
+        "--result-dir", type=Path,
+        help="keep each phase's .xcresult bundle in this new directory instead of deleting it with the temporary build directory",
+    )
+    parser.add_argument(
         "--device-type", default="iPhone 17",
         help="simulator model to create, from supportedDeviceTypes in xcrun simctl list runtimes -j"
              " (default: %(default)s)",
@@ -73,6 +82,11 @@ def main():
     args = parser.parse_args()
     if not (REPO / "build/ios/AuthenticatorCore.xcframework").is_dir():
         parser.error("Build AuthenticatorCore first with scripts/build-rust-ios.sh.")
+    result_dir = args.result_dir.resolve() if args.result_dir else None
+    if result_dir is not None:
+        if result_dir.exists():
+            parser.error(f"--result-dir must be a new directory: {result_dir} already exists.")
+        result_dir.mkdir(parents=True)
 
     device = subprocess.check_output(
         ["xcrun", "simctl", "create", "Sotto Revocation Relaunch Test", args.device_type, args.runtime],
@@ -95,12 +109,12 @@ def main():
             if args.restart_simulator:
                 # A simulator started by Xcode may shut down as soon as the writer test finishes.
                 subprocess.run(boot, check=True)
-            writer = run_phase(test_run, destination, "writesCheckpointBeforeAppRelaunch")
+            writer = run_phase(test_run, destination, "writesCheckpointBeforeAppRelaunch", result_dir)
             if args.restart_simulator:
                 subprocess.run(["xcrun", "simctl", "shutdown", device], check=True)
                 subprocess.run(boot, check=True)
                 print("The simulator restarted before checkpoint readback.", flush=True)
-            reader = run_phase(test_run, destination, "readsCheckpointAfterAppRelaunch")
+            reader = run_phase(test_run, destination, "readsCheckpointAfterAppRelaunch", result_dir)
             if writer == reader:
                 raise SystemExit("The checkpoint writer and reader ran in the same app process.")
     finally:

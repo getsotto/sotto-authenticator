@@ -610,6 +610,22 @@ replace the simulator check above, which is the only one that confirms
 checkpoint readback in a second app process. The Verify workflow runs the same
 Python tests.
 
+Pass `--result-dir <new-directory>` to keep each phase's `.xcresult`
+bundle, which the runner otherwise deletes with its temporary build
+directory. The writer bundle and any reader bundle from a failed run
+stay at the paths the runner prints. The directory must not already
+exist; the runner creates it.
+
+```sh
+python3 scripts/check-ios-revocation-relaunch.py com.apple.CoreSimulator.SimRuntime.iOS-27-2 \
+  --result-dir /tmp/revocation-relaunch-results
+```
+
+The repeatable check for the runner's file handling is
+`python3 scripts/test-check-ios-revocation-relaunch-results.py`; it uses
+stand-in `xcodebuild` and `simctl` calls and does not need a simulator. The
+Verify workflow runs it too.
+
 ### Checkpoint readback after a simulator restart
 
 The restart option boots the disposable simulator before the writer,
