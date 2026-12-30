@@ -409,8 +409,21 @@ both.
 
 The Rust dependency audit checks `Cargo.lock` against RustSec on pull requests,
 pushes to `main` and once a week. Known vulnerabilities fail the check.
-Maintenance warnings appear in the job log. To repeat the scan locally, run
-`cargo audit --file Cargo.lock` with cargo-audit 0.23.0.
+Maintenance warnings appear in the job log. To repeat the scan locally, install
+cargo-audit 0.23.0, the version the workflow pins, then check the version and run
+the audit from the repository root:
+
+```sh
+cargo install cargo-audit --version 0.23.0 --locked
+cargo audit --version
+cargo audit --file Cargo.lock
+```
+
+Through Cargo, the version check prints `cargo-audit-audit 0.23.0`. If it shows
+another number, run the install command again before auditing, because other
+releases can report different advisories and warnings. If the number still
+differs, an older `cargo-audit` comes first on your `PATH`: find it with
+`which -a cargo-audit`, then remove it or put Cargo's `bin` directory first.
 
 After regenerating bindings and running both Rust mobile build scripts, run
 `./scripts/check-portable-vault-release.sh` to check that the provisional
