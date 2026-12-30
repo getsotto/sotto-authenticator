@@ -1,6 +1,8 @@
 """Verify checkpoint readback in a second app process on a disposable simulator."""
 
 import argparse
+from contextlib import contextmanager
+from time import monotonic
 from pathlib import Path
 import plistlib
 import re
@@ -58,6 +60,21 @@ def run_phase(test_run, destination, test):
     return pid
 
 
+@contextmanager
+def phase_timing(enabled, name):
+    if not enabled:
+        yield
+        return
+    start = monotonic()
+    outcome = "failed"
+    try:
+        yield
+        outcome = "passed"
+    finally:
+        elapsed = monotonic() - start
+        print(f"{name}: {outcome} {elapsed:.3f} seconds", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runtime", help="iOS runtime identifier from xcrun simctl list runtimes")
@@ -69,6 +86,10 @@ def main():
         "--device-type", default="iPhone 17",
         help="simulator model to create, from supportedDeviceTypes in xcrun simctl list runtimes -j"
              " (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--timings", action="store_true",
+        help="report elapsed seconds for each build, boot, restart and checkpoint launch phase",
     )
     args = parser.parse_args()
     if not (REPO / "build/ios/AuthenticatorCore.xcframework").is_dir():
@@ -82,25 +103,30 @@ def main():
     boot = ["xcrun", "simctl", "bootstatus", device, "-b"]
     try:
         with TemporaryDirectory(prefix="sotto-revocation-relaunch-") as work:
-            subprocess.run(
-                [
-                    "xcodebuild", "build-for-testing", "-quiet",
-                    "-project", "apps/ios/AuthenticatorSpike.xcodeproj", "-scheme", "AuthenticatorSpike",
-                    "-destination", destination, "-derivedDataPath", work,
-                    "-parallel-testing-enabled", "NO", "CODE_SIGN_IDENTITY=-",
-                ],
-                cwd=REPO, check=True,
-            )
+            with phase_timing(args.timings, "build"):
+                subprocess.run(
+                    [
+                        "xcodebuild", "build-for-testing", "-quiet",
+                        "-project", "apps/ios/AuthenticatorSpike.xcodeproj", "-scheme", "AuthenticatorSpike",
+                        "-destination", destination, "-derivedDataPath", work,
+                        "-parallel-testing-enabled", "NO", "CODE_SIGN_IDENTITY=-",
+                    ],
+                    cwd=REPO, check=True,
+                )
             test_run = configure_test_run(Path(work) / "Build/Products")
             if args.restart_simulator:
                 # A simulator started by Xcode may shut down as soon as the writer test finishes.
-                subprocess.run(boot, check=True)
-            writer = run_phase(test_run, destination, "writesCheckpointBeforeAppRelaunch")
+                with phase_timing(args.timings, "initial boot wait"):
+                    subprocess.run(boot, check=True)
+            with phase_timing(args.timings, "checkpoint writer"):
+                writer = run_phase(test_run, destination, "writesCheckpointBeforeAppRelaunch")
             if args.restart_simulator:
-                subprocess.run(["xcrun", "simctl", "shutdown", device], check=True)
-                subprocess.run(boot, check=True)
+                with phase_timing(args.timings, "simulator restart"):
+                    subprocess.run(["xcrun", "simctl", "shutdown", device], check=True)
+                    subprocess.run(boot, check=True)
                 print("The simulator restarted before checkpoint readback.", flush=True)
-            reader = run_phase(test_run, destination, "readsCheckpointAfterAppRelaunch")
+            with phase_timing(args.timings, "checkpoint reader"):
+                reader = run_phase(test_run, destination, "readsCheckpointAfterAppRelaunch")
             if writer == reader:
                 raise SystemExit("The checkpoint writer and reader ran in the same app process.")
     finally:
