@@ -109,6 +109,24 @@ change that touches other fixtures or checks. The
 [format review](docs/engineering/portable-vault-format-review.md) explains the
 vector.
 
+While editing the revocation checkpoint fixture or how it is verified, run only
+that check:
+
+```sh
+node --test scripts/check-recovery-revocation-checkpoint.mjs
+```
+
+Run `node scripts/check-recovery-revocation-checkpoint.mjs` instead to see its one
+line of output. It reads
+[`recovery-revocation-checkpoint.json`](scripts/fixtures/recovery-revocation-checkpoint.json),
+a synthetic checkpoint with an Ed25519 authority public key, a sequence number, two
+revoked P-256 sender public keys and a signature. The check verifies the signature
+over the sequence and the sender list. It then expects verification to fail when
+the sequence is changed, when one sender is omitted and when the senders are
+reordered. It reads the fixture without changing it. The
+[Swift recovery fixture check](#swift-recovery-fixture-check) verifies the same
+fixture. Run the full command above for changes that affect more than this fixture.
+
 ### Swift recovery fixture check
 
 A Swift check reads the same committed public fixtures through CryptoKit, as a
