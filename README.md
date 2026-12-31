@@ -222,6 +222,8 @@ look for `Suite VerifiedDocumentTests passed` and
 `Suite LocalVaultDirectoryTests passed`, followed by `** TEST SUCCEEDED **`.
 The generic build above stays usable on its own, because it needs no simulator.
 
+#### Android device compatibility and installation
+
 Before installing, check that the emulator or device can run the app. The app
 needs Android 8.0 (API level 26) or later to run; that is `minSdk` in
 [`apps/android/app/build.gradle.kts`](apps/android/app/build.gradle.kts), which
@@ -255,6 +257,8 @@ adb install -r apps/android/app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n dev.getsotto.authenticator/.MainActivity
 ```
 
+#### iOS simulator launch
+
 To launch the iOS app on a simulator, build it with a derived data path so the
 app bundle is easy to find. This is the generic build above with one extra
 option, and it needs the framework from `./scripts/build-rust-ios.sh`. The app
@@ -286,6 +290,8 @@ xcrun simctl launch SIMULATOR_UDID dev.getsotto.authenticator.spike
 `bootstatus -b` does nothing when the simulator is already booted. The commands run
 without a window, so open the Simulator app to see the screen. The generic build
 above stays usable on its own, because it needs no derived data path.
+
+#### Prototype feature checks
 
 To try document saving on Android or iOS, tap **Save synthetic test document**
 and choose a destination in the system picker. The app exports a synthetic test
@@ -325,6 +331,8 @@ On iOS, tap **Check private vault backup setting** to create or reopen
 exclusion and reads it back before reporting success. The setting advises iOS
 which data it can omit. A physical backup and restore still needs verification.
 [Apple’s backup guidance](https://developer.apple.com/documentation/foundation/optimizing-your-app-s-data-for-icloud-backup)
+
+#### Binding, CI and release checks
 
 Run `./scripts/check-bindings-custom-target.sh` to smoke-test the Swift bridge
 with a fresh Cargo target directory outside the checkout.
