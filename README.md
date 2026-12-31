@@ -162,6 +162,19 @@ xcodebuild -project apps/ios/AuthenticatorSpike.xcodeproj \
 ./apps/android/gradlew -p apps/android assembleDebug
 ```
 
+### Android JVM unit tests
+
+From the repository root, run:
+
+```sh
+./apps/android/gradlew -p apps/android :app:testDebugUnitTest
+```
+
+Point Gradle at your Android SDK with `ANDROID_HOME` or an `sdk.dir` entry in
+`apps/android/local.properties`. CI uses JDK 25 and SDK platform
+`platforms;android-37.0`, and installs Build Tools 36.0.0 and 37.0.0. These tests
+run on the host JVM; no emulator or Rust mobile libraries are required.
+
 To check how `./scripts/build-rust-ios.sh` handles a failed packaging step, run
 its regression check from the repository root. It needs Bash and Python 3, but no
 Rust targets or Xcode:
